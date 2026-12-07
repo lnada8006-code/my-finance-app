@@ -15,6 +15,7 @@ async function initDb() {
         yandex_id TEXT UNIQUE NOT NULL,
         display_name TEXT,
         email TEXT,
+        avatar_url TEXT,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
@@ -25,6 +26,7 @@ async function initDb() {
         user_id INTEGER NOT NULL REFERENCES users(id),
         name TEXT NOT NULL,
         type TEXT,
+        notes TEXT,
         currency TEXT DEFAULT 'RUB',
         contract_amount REAL DEFAULT 0,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -43,6 +45,15 @@ async function initDb() {
       );
     `);
 
+        await pool.query(`
+      CREATE TABLE IF NOT EXISTS categories (
+        id SERIAL PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id),
+        name TEXT NOT NULL,
+        type TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
     console.log('Таблицы PostgreSQL готовы');
   } catch (err) {
     console.error('Ошибка инициализации базы:', err);
