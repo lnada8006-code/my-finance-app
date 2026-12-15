@@ -530,7 +530,6 @@ app.get('/', async (req, res) => {
                 .catch(err => console.error('Ошибка регистрации Service Worker:', err));
             });
           }
-            }
         </script>
       </body></html>
     `);
