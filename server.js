@@ -519,7 +519,7 @@ app.get('/', async (req, res) => {
             sidebar.style.left = '0px';
             overlay.style.display = 'block';
           }
-        
+}
         </script>
 
         <script>
