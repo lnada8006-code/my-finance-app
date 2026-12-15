@@ -737,7 +737,7 @@ app.get('/accounts/:id', async (req, res) => {
             </div>
         </div>
                 <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
-        <div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center;">
+        <div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1002; align-items:center; justify-content:center;">
           <div style="background:var(--card); border-radius:16px; padding:20px; width:90%; max-width:400px; max-height:90vh; overflow-y:auto; position:relative;">
             <div class="row" style="margin-bottom:16px;">
               <h3 style="margin:0; text-transform:none; color:var(--text); font-size:18px;">Редактировать операцию</h3>
@@ -782,38 +782,41 @@ app.get('/accounts/:id', async (req, res) => {
                     let currentTxId = null;
 
                 function openEditModal(id, isIncome, category, amount, description, date) {
-          currentTxId = id;
-          
-          const kindSelect = document.getElementById('editKind');
-          if (kindSelect) kindSelect.value = isIncome ? 'income' : 'expense';
-          
-          const catSelect = document.getElementById('editCategory');
-          if (catSelect) {
-            const list = isIncome ? ['Задаток', 'Оплата от заказчика', 'Прочее поступление'] : ['Зарплата работникам', 'Закупка материалов', 'Закупка оборудования', 'Налоги', 'Прочие расходы'];
-            catSelect.innerHTML = list.map(c => '<option value="' + c + '">' + c + '</option>').join('');
-            catSelect.value = category || '';
-          }
-        
-          const amountInput = document.getElementById('editAmount');
-          if (amountInput) amountInput.value = amount;
-          const descInput = document.getElementById('editDescription');
-          if (descInput) descInput.value = description || '';
-          const dateInput = document.getElementById('editDate');
-          if (dateInput) dateInput.value = date || '';
-        
-          const modal = document.getElementById('editModal');
-          if (modal) modal.style.display = 'flex';
-        }
+  currentTxId = id;
+
+  const kindSelect = document.getElementById('editKind');
+  if (kindSelect) kindSelect.value = isIncome ? 'income' : 'expense';
+
+  const catSelect = document.getElementById('editCategory');
+  if (catSelect) {
+    const list = isIncome
+      ? ['Задаток', 'Оплата от заказчика', 'Прочее поступление']
+      : ['Зарплата работникам', 'Закупка материалов', 'Закупка оборудования', 'Налоги', 'Прочие расходы'];
+    catSelect.innerHTML = list.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+    catSelect.value = category || '';
+  }
+
+  const amountInput = document.getElementById('editAmount');
+  if (amountInput) amountInput.value = amount;
+  const descInput = document.getElementById('editDescription');
+  if (descInput) descInput.value = description || '';
+  const dateInput = document.getElementById('editDate');
+  if (dateInput) dateInput.value = date || '';
+
+  const modal = document.getElementById('editModal');
+  if (modal) modal.style.display = 'flex';
+}
 
         function updateEditCategories() {
-          const kind = document.getElementById('editKind').value;
-          const categories = {
-            income: ['Задаток', 'Оплата от заказчика', 'Прочее поступление'],
-            expense: ['Зарплата работникам', 'Закупка материалов', 'Закупка оборудования', 'Налоги', 'Прочие расходы']
-          };
-          const sel = document.getElementById('editCategory');
-          sel.innerHTML = categories[kind].map(c => '<option value="' + c + '">' + c + '</option>').join('');
-        }
+  const kind = document.getElementById('editKind')?.value || 'income';
+  const list = kind === 'income'
+    ? ['Задаток', 'Оплата от заказчика', 'Прочее поступление']
+    : ['Зарплата работникам', 'Закупка материалов', 'Закупка оборудования', 'Налоги', 'Прочие расходы'];
+  const sel = document.getElementById('editCategory');
+  if (sel) {
+    sel.innerHTML = list.map(c => '<option value="' + c + '">' + c + '</option>').join('');
+  }
+}
 
         async function saveTx() {
           const kind = document.getElementById('editKind').value;
