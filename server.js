@@ -735,6 +735,7 @@ app.get('/accounts/:id', async (req, res) => {
               </div>
             </div>
         </div>
+        </div>
                 <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
         <div id="editModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1002; align-items:center; justify-content:center;">
           <div style="background:var(--card); border-radius:16px; padding:20px; width:90%; max-width:400px; max-height:90vh; overflow-y:auto; position:relative;">
