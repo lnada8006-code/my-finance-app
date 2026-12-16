@@ -729,75 +729,48 @@ function evalExprSafe(expr) {
   let clean = expr.replace(/[\+\-\×\÷]+$/, '');
   if (clean === '') return '0';
 
-  // Убираем лидирующие нули в числах
-  clean = clean.replace(/\b0+(\d)/g, '$1');
-
   // Заменяем запятую на точку, × на *, ÷ на /
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
 
-  // Простой парсер: разбиваем на числа и операторы
-  const tokens = clean.match(/(\d+(\.\d+)?)|[-+*/]/g);
-  if (!tokens) return '0';
-
-  // Вычисляем с учётом приоритета операций (умножение/деление перед сложением/вычитанием)
-  let result = parseFloat(tokens[0]);
-  if (isNaN(result)) return '0';
-
-  let i = 1;
-  while (i < tokens.length) {
-    const op = tokens[i];
-    const next = parseFloat(tokens[i + 1]);
-    if (isNaN(next)) break;
-
-    if (op === '*') {
-      result *= next;
-      i += 2;
-    } else if (op === '/') {
-      if (next === 0) return 'Ошибка';
-      result /= next;
-      i += 2;
-    } else if (op === '+') {
-      // Проверяем, не идёт ли следом * или /
-      if (tokens[i + 2] === '*' || tokens[i + 2] === '/') {
-        // Сначала вычисляем произведение/частное
-        let sub = next;
-        i += 2;
-        while (i < tokens.length && (tokens[i] === '*' || tokens[i] === '/')) {
-          const subOp = tokens[i];
-          const subNext = parseFloat(tokens[i + 1]);
-          if (subOp === '*') sub *= subNext;
-          else sub /= subNext;
-          i += 2;
-        }
-        result += sub;
-      } else {
-        result += next;
-        i += 2;
-      }
-    } else if (op === '-') {
-      // Аналогично для вычитания
-      if (tokens[i + 2] === '*' || tokens[i + 2] === '/') {
-        let sub = next;
-        i += 2;
-        while (i < tokens.length && (tokens[i] === '*' || tokens[i] === '/')) {
-          const subOp = tokens[i];
-          const subNext = parseFloat(tokens[i + 1]);
-          if (subOp === '*') sub *= subNext;
-          else sub /= subNext;
-          i += 2;
-        }
-        result -= sub;
-      } else {
-        result -= next;
-        i += 2;
-      }
-    } else {
-      break;
+  // Разбиваем на числа и операторы вручную
+  const tokens = [];
+  let num = '';
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if ('0123456789.'.includes(ch)) {
+      num += ch;
+    } else if ('+-*/'.includes(ch)) {
+      if (num !== '') { tokens.push(num); num = ''; }
+      tokens.push(ch);
     }
   }
+  if (num !== '') tokens.push(num);
 
-  if (!isFinite(result)) return 'Ошибка';
-  return String(Math.round(result * 100) / 100).replace('.', ',');
+  if (tokens.length === 0) return '0';
+
+  // Вычисляем
+  try {
+    let result = parseFloat(tokens[0]);
+    if (isNaN(result)) return '0';
+
+    let i = 1;
+    while (i < tokens.length) {
+      const op = tokens[i];
+      const next = parseFloat(tokens[i + 1]);
+      if (isNaN(next)) break;
+
+      if (op === '*') { result *= next; i += 2; }
+      else if (op === '/') { if (next === 0) return 'Ошибка'; result /= next; i += 2; }
+      else if (op === '+') { result += next; i += 2; }
+      else if (op === '-') { result -= next; i += 2; }
+      else break;
+    }
+
+    if (!isFinite(result)) return 'Ошибка';
+    return String(Math.round(result * 100) / 100).replace('.', ',');
+  } catch {
+    return '0';
+  }
 }
 
 // Обновляет оба поля: верхнее (выражение) и нижнее (результат)
