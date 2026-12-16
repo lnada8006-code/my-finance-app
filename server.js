@@ -615,8 +615,8 @@ app.get('/', async (req, res) => {
           document.getElementById('qtNewName').value = '';
           document.getElementById('qtNewContract').value = '';
           const sel = document.getElementById('qtAccount');
-          sel.innerHTML = '<option value="">Выберите объект...</option>' +
-            accountsData.map(a => `<option value="${a.id}">${a.name}</option>`).join('') +
+                    sel.innerHTML = '<option value="">Выберите объект...</option>' +
+            accountsData.map(function(a) { return '<option value="' + a.id + '">' + a.name + '</option>'; }).join('') +
             '<option value="__new__">+ Создать новый объект</option>';
           setQuickKind('expense');
           document.getElementById('quickTxModal').style.display = 'flex';
@@ -651,7 +651,7 @@ app.get('/', async (req, res) => {
             const res = await fetch('/api/categories?type=' + qtKind);
             const data = await res.json();
             const sel = document.getElementById('qtCategory');
-            sel.innerHTML = data.map(c => `<option value="${c}">${c}</option>`).join('');
+            sel.innerHTML = data.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
           } catch (e) {
             console.error(e);
           }
