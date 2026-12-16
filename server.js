@@ -727,13 +727,32 @@ function evalExprSafe(expr) {
   let clean = expr.replace(/[+\-×÷]+$/, '');
   if (clean === '') return '0';
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
-  try {
-    const val = eval(clean);
-    if (!isFinite(val)) return '0';
-    return String(Math.round(val * 100) / 100).replace('.', ',');
-  } catch (e) {
-    return '0';
+  
+  const tokens = [];
+  let num = '';
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    if ('0123456789.'.includes(ch)) num += ch;
+    else if ('+-*/'.includes(ch)) { if (num !== '') { tokens.push(num); num = ''; } tokens.push(ch); }
   }
+  if (num !== '') tokens.push(num);
+  if (tokens.length === 0) return '0';
+
+  let result = parseFloat(tokens[0]);
+  if (isNaN(result)) return '0';
+  let i = 1;
+  while (i < tokens.length) {
+    const op = tokens[i], next = parseFloat(tokens[i + 1]);
+    if (isNaN(next)) break;
+    if (op === '*') { result *= next; i += 2; }
+    else if (op === '/') { if (next === 0) return 'Ошибка'; result /= next; i += 2; }
+    else if (op === '+') { result += next; i += 2; }
+    else if (op === '-') { result -= next; i += 2; }
+    else break;
+  }
+  if (!isFinite(result)) return 'Ошибка';
+  return String(Math.round(result * 100) / 100).replace('.', ',');
+}
 }
 
 // Обновляет оба поля: верхнее (выражение) и нижнее (результат)
