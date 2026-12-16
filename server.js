@@ -704,14 +704,15 @@ app.get('/', async (req, res) => {
     return;
   }
 
-    // Цифры
+      // Цифры
   const parts = qtExpr.split(/[\+\-\×\÷]/);
   let last = parts[parts.length - 1];
 
-  // Если последнее число — "0" без запятой и вводится цифра, заменяем его
   if (last === '0' && key !== ',') {
+    // заменяем 0 на цифру
     qtExpr = qtExpr.slice(0, -1) + key;
   } else if (last === '' && key === '0') {
+    // если пусто и вводится 0 — добавляем 0
     qtExpr += '0';
   } else {
     qtExpr += key;
@@ -723,13 +724,13 @@ app.get('/', async (req, res) => {
 // Вычисляет выражение, только если оно "законченное"
 function evalExprSafe(expr) {
   if (!expr) return '0';
-
-  // Если в конце стоит оператор — считаем то, что уже есть (без оператора)
+  
+  clean = clean.replace(/\b0+(\d)/g, '$1');
   let clean = expr.replace(/[\+\-\×\÷]+$/, '');
   if (clean === '') return '0';
 
-  // Если внутри есть незакрытые скобки и т.п. — не считаем, возвращаем последнее число
-  // (для простоты: если есть оператор, но он в конце — отрезали выше)
+  // Убираем лидирующие нули в числах (05 → 5, 007 → 7)
+  clean = clean.replace(/\b0+(\d)/g, '$1');
 
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
 
