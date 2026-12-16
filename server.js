@@ -724,8 +724,7 @@ app.get('/', async (req, res) => {
 // Вычисляет выражение, только если оно "законченное"
 function evalExprSafe(expr) {
   if (!expr) return '0';
-  
-  clean = clean.replace(/\b0+(\d)/g, '$1');
+
   let clean = expr.replace(/[\+\-\×\÷]+$/, '');
   if (clean === '') return '0';
 
