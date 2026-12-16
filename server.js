@@ -704,13 +704,15 @@ app.get('/', async (req, res) => {
     return;
   }
 
-  // Цифры
+    // Цифры
   const parts = qtExpr.split(/[\+\-\×\÷]/);
   let last = parts[parts.length - 1];
 
-  // Если последнее число — "0" без запятой, заменяем его на цифру
-  if (last === '0') {
+  // Если последнее число — "0" без запятой и вводится цифра, заменяем его
+  if (last === '0' && key !== ',') {
     qtExpr = qtExpr.slice(0, -1) + key;
+  } else if (last === '' && key === '0') {
+    qtExpr += '0';
   } else {
     qtExpr += key;
   }
