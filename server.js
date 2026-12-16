@@ -672,29 +672,44 @@ app.get('/', async (req, res) => {
     try {
       const expr = qtExpr.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
       const result = Function('"use strict";return (' + expr + ')')();
-      qtDisplay = String(result);
+      qtDisplay = String(result).replace('.', ',');
       qtExpr = qtDisplay;
     } catch {
       qtDisplay = 'Ошибка';
     }
-  } else {
-    // Запрещаем ведущий ноль, если это не "0," и не "0." и не "0+"
-    if (qtExpr === '' && key === '0') {
-      // не добавляем, оставляем 0
-    } else if (qtExpr === '0' && key !== ',' && key !== '.' && key !== '+' && key !== '-' && key !== '×' && key !== '÷') {
-      // заменяем 0 на введённую цифру
-      qtExpr = key;
-      qtDisplay = qtExpr;
+  } else if (key === ',') {
+    // запятую можно вводить только если её ещё нет в текущем числе
+    const parts = qtExpr.split(/[\+\-\×\÷]/);
+    const last = parts[parts.length - 1];
+    if (!last.includes(',')) {
+      qtExpr += (last === '' ? '0,' : ',');
+    }
+  } else if (key === '+' || key === '-' || key === '×' || key === '÷') {
+    // если выражение пустое — подставляем 0 перед оператором
+    if (qtExpr === '') qtExpr = '0';
+    // если последний символ — оператор, заменяем его
+    const lastChar = qtExpr.slice(-1);
+    if ('+-×÷'.includes(lastChar)) {
+      qtExpr = qtExpr.slice(0, -1) + key;
     } else {
       qtExpr += key;
-      qtDisplay = qtExpr;
+    }
+  } else {
+    // цифры
+    const parts = qtExpr.split(/[\+\-\×\÷]/);
+    let last = parts[parts.length - 1];
+    // если последнее число — "0" и вводится цифра, заменяем
+    if (last === '0') {
+      qtExpr = qtExpr.slice(0, -1) + key;
+    } else {
+      qtExpr += key;
     }
   }
-  // Обновляем оба поля
+
   const exprEl = document.getElementById('qtExpr');
   const dispEl = document.getElementById('qtDisplay');
   if (exprEl) exprEl.textContent = qtExpr ? qtExpr : '\u00A0';
-  if (dispEl) dispEl.textContent = qtDisplay;
+  if (dispEl) dispEl.textContent = qtExpr ? qtExpr : '0';
 }
 
         async function saveQuickTx() {
