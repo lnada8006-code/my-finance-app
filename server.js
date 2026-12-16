@@ -753,7 +753,6 @@ function evalExprSafe(expr) {
   if (!isFinite(result)) return 'Ошибка';
   return String(Math.round(result * 100) / 100).replace('.', ',');
 }
-}
 
 // Обновляет оба поля: верхнее (выражение) и нижнее (результат)
 function updateCalcDisplay(result, expr) {
