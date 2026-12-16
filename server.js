@@ -488,9 +488,10 @@ app.get('/', async (req, res) => {
       <button type="button" id="qtKindIncome" onclick="setQuickKind('income')" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); background:#2a2a2a; color:var(--text); font-weight:600; cursor:pointer;">Доход</button>
     </div>
 
-    <div style="text-align:center; margin:10px 0 12px;">
-      <div id="qtDisplay" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px;">0</div>
-    </div>
+    <div style="text-align:center; margin:10px 0 12px; overflow:hidden;">
+  <div id="qtExpr" style="font-size:14px; color:var(--muted); min-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">&nbsp;</div>
+  <div id="qtDisplay" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">0</div>
+</div>
 
     <div class="form-col" style="gap:8px; margin-bottom:12px;">
       <select id="qtAccount" onchange="onQuickAccountChange()">
@@ -609,6 +610,8 @@ app.get('/', async (req, res) => {
           qtExpr = '';
           qtDisplay = '0';
           document.getElementById('qtDisplay').textContent = '0';
+          const exprEl = document.getElementById('qtExpr');
+          if (exprEl) exprEl.textContent = '\u00A0';
           document.getElementById('qtDescription').value = '';
           document.getElementById('qtDate').value = new Date().toISOString().slice(0,10);
           document.getElementById('qtNewAccountFields').style.display = 'none';
@@ -659,21 +662,40 @@ app.get('/', async (req, res) => {
 
         // ===== КАЛЬКУЛЯТОР =====
         function calcKey(key) {
-          if (key === 'C') { qtExpr = ''; qtDisplay = '0'; }
-          else if (key === '←') { qtExpr = qtExpr.slice(0, -1); qtDisplay = qtExpr || '0'; }
-          else if (key === '=') {
-            try {
-              const expr = qtExpr.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
-              const result = Function('"use strict";return (' + expr + ')')();
-              qtDisplay = String(result);
-              qtExpr = qtDisplay;
-            } catch { qtDisplay = 'Ошибка'; }
-          } else {
-            qtExpr += key;
-            qtDisplay = qtExpr;
-          }
-          document.getElementById('qtDisplay').textContent = qtDisplay;
-        }
+  if (key === 'C') {
+    qtExpr = '';
+    qtDisplay = '0';
+  } else if (key === '←') {
+    qtExpr = qtExpr.slice(0, -1);
+    qtDisplay = qtExpr || '0';
+  } else if (key === '=') {
+    try {
+      const expr = qtExpr.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
+      const result = Function('"use strict";return (' + expr + ')')();
+      qtDisplay = String(result);
+      qtExpr = qtDisplay;
+    } catch {
+      qtDisplay = 'Ошибка';
+    }
+  } else {
+    // Запрещаем ведущий ноль, если это не "0," и не "0." и не "0+"
+    if (qtExpr === '' && key === '0') {
+      // не добавляем, оставляем 0
+    } else if (qtExpr === '0' && key !== ',' && key !== '.' && key !== '+' && key !== '-' && key !== '×' && key !== '÷') {
+      // заменяем 0 на введённую цифру
+      qtExpr = key;
+      qtDisplay = qtExpr;
+    } else {
+      qtExpr += key;
+      qtDisplay = qtExpr;
+    }
+  }
+  // Обновляем оба поля
+  const exprEl = document.getElementById('qtExpr');
+  const dispEl = document.getElementById('qtDisplay');
+  if (exprEl) exprEl.textContent = qtExpr ? qtExpr : '\u00A0';
+  if (dispEl) dispEl.textContent = qtDisplay;
+}
 
         async function saveQuickTx() {
           const amount = parseFloat(qtDisplay.replace(',', '.'));
