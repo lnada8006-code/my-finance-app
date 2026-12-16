@@ -724,51 +724,14 @@ app.get('/', async (req, res) => {
 // Вычисляет выражение, только если оно "законченное"
 function evalExprSafe(expr) {
   if (!expr) return '0';
-
-  // Убираем операторы в конце
-  let clean = expr.replace(/[\+\-\×\÷]+$/, '');
+  let clean = expr.replace(/[+-×÷]+$/, '');
   if (clean === '') return '0';
-
-  // Заменяем запятую на точку, × на *, ÷ на /
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
-
-  // Разбиваем на числа и операторы вручную
-  const tokens = [];
-  let num = '';
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    if ('0123456789.'.includes(ch)) {
-      num += ch;
-    } else if ('+-*/'.includes(ch)) {
-      if (num !== '') { tokens.push(num); num = ''; }
-      tokens.push(ch);
-    }
-  }
-  if (num !== '') tokens.push(num);
-
-  if (tokens.length === 0) return '0';
-
-  // Вычисляем
   try {
-    let result = parseFloat(tokens[0]);
-    if (isNaN(result)) return '0';
-
-    let i = 1;
-    while (i < tokens.length) {
-      const op = tokens[i];
-      const next = parseFloat(tokens[i + 1]);
-      if (isNaN(next)) break;
-
-      if (op === '*') { result *= next; i += 2; }
-      else if (op === '/') { if (next === 0) return 'Ошибка'; result /= next; i += 2; }
-      else if (op === '+') { result += next; i += 2; }
-      else if (op === '-') { result -= next; i += 2; }
-      else break;
-    }
-
-    if (!isFinite(result)) return 'Ошибка';
-    return String(Math.round(result * 100) / 100).replace('.', ',');
-  } catch {
+    const val = eval(clean);
+    if (!isFinite(val)) return '0';
+    return String(Math.round(val * 100) / 100).replace('.', ',');
+  } catch (e) {
     return '0';
   }
 }
