@@ -664,52 +664,87 @@ app.get('/', async (req, res) => {
         function calcKey(key) {
   if (key === 'C') {
     qtExpr = '';
-    qtDisplay = '0';
-  } else if (key === '←') {
+    updateCalcDisplay('0', '');
+    return;
+  }
+
+  if (key === '←') {
     qtExpr = qtExpr.slice(0, -1);
-    qtDisplay = qtExpr || '0';
-  } else if (key === '=') {
-    try {
-      const expr = qtExpr.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
-      const result = Function('"use strict";return (' + expr + ')')();
-      qtDisplay = String(result).replace('.', ',');
-      qtExpr = qtDisplay;
-    } catch {
-      qtDisplay = 'Ошибка';
-    }
-  } else if (key === ',') {
-    // запятую можно вводить только если её ещё нет в текущем числе
+    // Если выражение заканчивается оператором, результат считаем по тому, что осталось
+    const res = evalExprSafe(qtExpr);
+    updateCalcDisplay(res, qtExpr);
+    return;
+  }
+
+  if (key === '=') {
+    const res = evalExprSafe(qtExpr);
+    qtExpr = res;
+    updateCalcDisplay(res, '');
+    return;
+  }
+
+  // Запятая: только если в текущем числе ещё нет запятой
+  if (key === ',') {
     const parts = qtExpr.split(/[\+\-\×\÷]/);
     const last = parts[parts.length - 1];
     if (!last.includes(',')) {
       qtExpr += (last === '' ? '0,' : ',');
     }
-  } else if (key === '+' || key === '-' || key === '×' || key === '÷') {
-    // если выражение пустое — подставляем 0 перед оператором
+    updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
+    return;
+  }
+
+  // Операторы
+  if ('+-×÷'.includes(key)) {
     if (qtExpr === '') qtExpr = '0';
-    // если последний символ — оператор, заменяем его
     const lastChar = qtExpr.slice(-1);
     if ('+-×÷'.includes(lastChar)) {
       qtExpr = qtExpr.slice(0, -1) + key;
     } else {
+      // Убираем лидирующий 0 перед оператором, если это "0+..."
       qtExpr += key;
     }
-  } else {
-    // цифры
-    const parts = qtExpr.split(/[\+\-\×\÷]/);
-    let last = parts[parts.length - 1];
-    // если последнее число — "0" и вводится цифра, заменяем
-    if (last === '0') {
-      qtExpr = qtExpr.slice(0, -1) + key;
-    } else {
-      qtExpr += key;
-    }
+    updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
+    return;
   }
 
+  // Цифры
+  const parts = qtExpr.split(/[\+\-\×\÷]/);
+  let last = parts[parts.length - 1];
+
+  // Если это начало числа и "0" без запятой — заменяем на цифру
+  if (last === '0') {
+    qtExpr = qtExpr.slice(0, -1) + key;
+  } else {
+    qtExpr += key;
+  }
+
+  updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
+}
+
+// Безопасное вычисление выражения (только цифры, + - × ÷ , .)
+function evalExprSafe(expr) {
+  if (!expr) return '0';
+  // Убираем операторы в конце
+  let clean = expr.replace(/[\+\-\×\÷]+$/, '');
+  if (clean === '') return '0';
+  clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
+  try {
+    const val = Function('"use strict";return (' + clean + ')')();
+    if (!isFinite(val)) return 'Ошибка';
+    // Округляем до 2 знаков и меняем точку на запятую
+    return String(Math.round(val * 100) / 100).replace('.', ',');
+  } catch {
+    return '0';
+  }
+}
+
+// Обновляет оба поля: верхнее (выражение) и нижнее (результат)
+function updateCalcDisplay(result, expr) {
   const exprEl = document.getElementById('qtExpr');
   const dispEl = document.getElementById('qtDisplay');
-  if (exprEl) exprEl.textContent = qtExpr ? qtExpr : '\u00A0';
-  if (dispEl) dispEl.textContent = qtExpr ? qtExpr : '0';
+  if (exprEl) exprEl.textContent = expr || '\u00A0';
+  if (dispEl) dispEl.textContent = result || '0';
 }
 
         async function saveQuickTx() {
