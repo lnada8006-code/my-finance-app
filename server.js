@@ -661,7 +661,7 @@ app.get('/', async (req, res) => {
         }
 
         // ===== КАЛЬКУЛЯТОР =====
-        function calcKey(key) {
+       function calcKey(key) {
   if (key === 'C') {
     qtExpr = '';
     updateCalcDisplay('0', '');
@@ -670,7 +670,6 @@ app.get('/', async (req, res) => {
 
   if (key === '←') {
     qtExpr = qtExpr.slice(0, -1);
-    // Если выражение заканчивается оператором, результат считаем по тому, что осталось
     const res = evalExprSafe(qtExpr);
     updateCalcDisplay(res, qtExpr);
     return;
@@ -683,7 +682,6 @@ app.get('/', async (req, res) => {
     return;
   }
 
-  // Запятая: только если в текущем числе ещё нет запятой
   if (key === ',') {
     const parts = qtExpr.split(/[\+\-\×\÷]/);
     const last = parts[parts.length - 1];
@@ -694,14 +692,12 @@ app.get('/', async (req, res) => {
     return;
   }
 
-  // Операторы
   if ('+-×÷'.includes(key)) {
     if (qtExpr === '') qtExpr = '0';
     const lastChar = qtExpr.slice(-1);
     if ('+-×÷'.includes(lastChar)) {
       qtExpr = qtExpr.slice(0, -1) + key;
     } else {
-      // Убираем лидирующий 0 перед оператором, если это "0+..."
       qtExpr += key;
     }
     updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
@@ -712,7 +708,7 @@ app.get('/', async (req, res) => {
   const parts = qtExpr.split(/[\+\-\×\÷]/);
   let last = parts[parts.length - 1];
 
-  // Если это начало числа и "0" без запятой — заменяем на цифру
+  // Если последнее число — "0" без запятой, заменяем его на цифру
   if (last === '0') {
     qtExpr = qtExpr.slice(0, -1) + key;
   } else {
@@ -722,17 +718,22 @@ app.get('/', async (req, res) => {
   updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
 }
 
-// Безопасное вычисление выражения (только цифры, + - × ÷ , .)
+// Вычисляет выражение, только если оно "законченное"
 function evalExprSafe(expr) {
   if (!expr) return '0';
-  // Убираем операторы в конце
+
+  // Если в конце стоит оператор — считаем то, что уже есть (без оператора)
   let clean = expr.replace(/[\+\-\×\÷]+$/, '');
   if (clean === '') return '0';
+
+  // Если внутри есть незакрытые скобки и т.п. — не считаем, возвращаем последнее число
+  // (для простоты: если есть оператор, но он в конце — отрезали выше)
+
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
+
   try {
     const val = Function('"use strict";return (' + clean + ')')();
-    if (!isFinite(val)) return 'Ошибка';
-    // Округляем до 2 знаков и меняем точку на запятую
+    if (!isFinite(val)) return '0';
     return String(Math.round(val * 100) / 100).replace('.', ',');
   } catch {
     return '0';
