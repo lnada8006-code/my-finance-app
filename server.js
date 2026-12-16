@@ -736,7 +736,7 @@ function evalExprSafe(expr) {
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
 
   // Простой парсер: разбиваем на числа и операторы
-  const tokens = clean.match(/(\d+(\.\d+)?)|[\+\-\*\/]/g);
+  const tokens = clean.match(/(\d+(\.\d+)?)|[-+*/]/g);
   if (!tokens) return '0';
 
   // Вычисляем с учётом приоритета операций (умножение/деление перед сложением/вычитанием)
