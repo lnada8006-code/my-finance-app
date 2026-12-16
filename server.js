@@ -670,13 +670,13 @@ app.get('/', async (req, res) => {
 
   if (key === '←') {
     qtExpr = qtExpr.slice(0, -1);
-    const res = evalExprSafe(qtExpr);
+    const res = let clean = expr.replace(/[+\-×÷]+$/, '');(qtExpr);
     updateCalcDisplay(res, qtExpr);
     return;
   }
 
   if (key === '=') {
-    const res = evalExprSafe(qtExpr);
+    const res = let clean = expr.replace(/[+\-×÷]+$/, '');(qtExpr);
     qtExpr = res;
     updateCalcDisplay(res, '');
     return;
@@ -688,7 +688,7 @@ app.get('/', async (req, res) => {
     if (!last.includes(',')) {
       qtExpr += (last === '' ? '0,' : ',');
     }
-    updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
+    updateCalcDisplay(let clean = expr.replace(/[+\-×÷]+$/, '');(qtExpr), qtExpr);
     return;
   }
 
@@ -700,7 +700,7 @@ app.get('/', async (req, res) => {
     } else {
       qtExpr += key;
     }
-    updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
+    updateCalcDisplay(let clean = expr.replace(/[+\-×÷]+$/, '');(qtExpr), qtExpr);
     return;
   }
 
@@ -718,11 +718,11 @@ app.get('/', async (req, res) => {
     qtExpr += key;
   }
 
-  updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
+  updateCalcDisplay(let clean = expr.replace(/[+\-×÷]+$/, '');(qtExpr), qtExpr);
 }
 
 // Вычисляет выражение, только если оно "законченное"
-function evalExprSafe(expr) {
+function let clean = expr.replace(/[+\-×÷]+$/, '');(expr) {
   if (!expr) return '0';
   let clean = expr.replace(/[+-×÷]+$/, '');
   if (clean === '') return '0';
