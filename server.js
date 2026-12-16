@@ -246,6 +246,23 @@ const COMMON_STYLES = `
     max-width: 400px;
     box-shadow: 0 10px 25px rgba(0,0,0,0.5);
   }
+      /* Кнопки калькулятора */
+  .calc-btn, .calc-op {
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #2a2a2a;
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .calc-btn:hover, .calc-op:hover { opacity: 0.85; }
+  .calc-op {
+    background: #223a22;
+    color: #b7f7b7;
+  }
 `;
 
 // ===== ГЛАВНАЯ =====
@@ -457,6 +474,68 @@ app.get('/', async (req, res) => {
 
         <div id="accountsList"></div>
 
+<!-- БЫСТРАЯ ОПЕРАЦИЯ -->
+<div id="quickTxModal" class="modal-overlay" style="display:none;">
+  <div class="modal-content" style="max-width:420px; padding:16px;">
+    <div class="row" style="margin-bottom:12px;">
+      <button type="button" onclick="closeQuickTx()" style="background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer;">Отмена</button>
+      <div style="font-weight:600;">Новая операция</div>
+      <button type="button" onclick="saveQuickTx()" style="background:none; border:none; color:var(--primary); font-size:15px; cursor:pointer; font-weight:600;">Сохранить</button>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-bottom:12px;">
+      <button type="button" id="qtKindExpense" onclick="setQuickKind('expense')" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--primary); color:white; font-weight:600; cursor:pointer;">Расход</button>
+      <button type="button" id="qtKindIncome" onclick="setQuickKind('income')" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); background:#2a2a2a; color:var(--text); font-weight:600; cursor:pointer;">Доход</button>
+    </div>
+
+    <div style="text-align:center; margin:10px 0 12px;">
+      <div id="qtDisplay" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px;">0</div>
+    </div>
+
+    <div class="form-col" style="gap:8px; margin-bottom:12px;">
+      <select id="qtAccount" onchange="onQuickAccountChange()">
+        <option value="">Выберите объект...</option>
+      </select>
+      <div id="qtNewAccountFields" style="display:none; flex-direction:column; gap:8px;">
+        <input id="qtNewName" placeholder="Название нового объекта">
+        <select id="qtNewType">
+          <option value="заказ">🏗️ Заказ / подряд</option>
+          <option value="недвижимость">🏠 Недвижимость</option>
+          <option value="транспорт">🚗 Транспорт</option>
+          <option value="оборудование">📦 Оборудование</option>
+          <option value="другое">📁 Другое</option>
+        </select>
+        <input id="qtNewContract" type="number" step="0.01" min="0" placeholder="Сумма договора, ₽">
+      </div>
+      <select id="qtCategory"></select>
+      <input id="qtDescription" placeholder="Описание (необязательно)">
+      <input id="qtDate" type="date">
+    </div>
+
+    <!-- КАЛЬКУЛЯТОР -->
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+      <button type="button" onclick="calcKey('7')" class="calc-btn">7</button>
+      <button type="button" onclick="calcKey('8')" class="calc-btn">8</button>
+      <button type="button" onclick="calcKey('9')" class="calc-btn">9</button>
+      <button type="button" onclick="calcKey('÷')" class="calc-op">÷</button>
+      <button type="button" onclick="calcKey('4')" class="calc-btn">4</button>
+      <button type="button" onclick="calcKey('5')" class="calc-btn">5</button>
+      <button type="button" onclick="calcKey('6')" class="calc-btn">6</button>
+      <button type="button" onclick="calcKey('×')" class="calc-op">×</button>
+      <button type="button" onclick="calcKey('1')" class="calc-btn">1</button>
+      <button type="button" onclick="calcKey('2')" class="calc-btn">2</button>
+      <button type="button" onclick="calcKey('3')" class="calc-btn">3</button>
+      <button type="button" onclick="calcKey('-')" class="calc-op">−</button>
+      <button type="button" onclick="calcKey(',')" class="calc-btn">,</button>
+      <button type="button" onclick="calcKey('0')" class="calc-btn">0</button>
+      <button type="button" onclick="calcKey('←')" class="calc-btn">←</button>
+      <button type="button" onclick="calcKey('+')" class="calc-op">+</button>
+      <button type="button" onclick="calcKey('C')" class="calc-btn" style="grid-column:span 3;">C</button>
+      <button type="button" onclick="calcKey('=')" class="calc-op">=</button>
+    </div>
+  </div>
+</div>
+
         <script>
           const accountsData = ${JSON.stringify(accountsData)};
           function formatMoney(n) { return n.toLocaleString('ru-RU') + ' ₽'; }
@@ -519,7 +598,127 @@ app.get('/', async (req, res) => {
             sidebar.style.left = '0px';
             overlay.style.display = 'block';
           }
-}
+        }
+                  // ===== БЫСТРАЯ ОПЕРАЦИЯ =====
+        let qtKind = 'expense';
+        let qtExpr = '';
+        let qtDisplay = '0';
+
+        function openQuickTx() {
+          qtKind = 'expense';
+          qtExpr = '';
+          qtDisplay = '0';
+          document.getElementById('qtDisplay').textContent = '0';
+          document.getElementById('qtDescription').value = '';
+          document.getElementById('qtDate').value = new Date().toISOString().slice(0,10);
+          document.getElementById('qtNewAccountFields').style.display = 'none';
+          document.getElementById('qtNewName').value = '';
+          document.getElementById('qtNewContract').value = '';
+          const sel = document.getElementById('qtAccount');
+          sel.innerHTML = '<option value="">Выберите объект...</option>' +
+            accountsData.map(a => `<option value="${a.id}">${a.name}</option>`).join('') +
+            '<option value="__new__">+ Создать новый объект</option>';
+          setQuickKind('expense');
+          document.getElementById('quickTxModal').style.display = 'flex';
+        }
+
+        function closeQuickTx() {
+          document.getElementById('quickTxModal').style.display = 'none';
+        }
+
+        function setQuickKind(kind) {
+          qtKind = kind;
+          document.getElementById('qtKindExpense').style.background = kind === 'expense' ? 'var(--primary)' : '#2a2a2a';
+          document.getElementById('qtKindExpense').style.color = kind === 'expense' ? 'white' : 'var(--text)';
+          document.getElementById('qtKindIncome').style.background = kind === 'income' ? 'var(--primary)' : '#2a2a2a';
+          document.getElementById('qtKindIncome').style.color = kind === 'income' ? 'white' : 'var(--text)';
+          loadCategoriesForQuick();
+        }
+
+        function onQuickAccountChange() {
+          const val = document.getElementById('qtAccount').value;
+          const newFields = document.getElementById('qtNewAccountFields');
+          if (val === '__new__') {
+            newFields.style.display = 'flex';
+          } else {
+            newFields.style.display = 'none';
+            if (val) loadCategoriesForQuick();
+          }
+        }
+
+        async function loadCategoriesForQuick() {
+          try {
+            const res = await fetch('/api/categories?type=' + qtKind);
+            const data = await res.json();
+            const sel = document.getElementById('qtCategory');
+            sel.innerHTML = data.map(c => `<option value="${c}">${c}</option>`).join('');
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        // ===== КАЛЬКУЛЯТОР =====
+        function calcKey(key) {
+          if (key === 'C') { qtExpr = ''; qtDisplay = '0'; }
+          else if (key === '←') { qtExpr = qtExpr.slice(0, -1); qtDisplay = qtExpr || '0'; }
+          else if (key === '=') {
+            try {
+              const expr = qtExpr.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
+              const result = Function('"use strict";return (' + expr + ')')();
+              qtDisplay = String(result);
+              qtExpr = qtDisplay;
+            } catch { qtDisplay = 'Ошибка'; }
+          } else {
+            qtExpr += key;
+            qtDisplay = qtExpr;
+          }
+          document.getElementById('qtDisplay').textContent = qtDisplay;
+        }
+
+        async function saveQuickTx() {
+          const amount = parseFloat(qtDisplay.replace(',', '.'));
+          if (isNaN(amount) || amount <= 0) { alert('Введите сумму'); return; }
+
+          let accountId = document.getElementById('qtAccount').value;
+          const isNew = accountId === '__new__';
+
+          if (isNew) {
+            const name = document.getElementById('qtNewName').value.trim();
+            if (!name) { alert('Введите название объекта'); return; }
+            const type = document.getElementById('qtNewType').value;
+            const contract = parseFloat(document.getElementById('qtNewContract').value) || 0;
+            const res = await fetch('/accounts', {
+              method: 'POST',
+              headers: {'Content-Type':'application/x-www-form-urlencoded'},
+              body: new URLSearchParams({ name, type, contract_amount: contract })
+            });
+            if (!res.ok) { alert('Ошибка создания объекта'); return; }
+            const data = await res.json();
+            accountId = data.id;
+          }
+
+          const category = document.getElementById('qtCategory').value;
+          const description = document.getElementById('qtDescription').value.trim();
+          const date = document.getElementById('qtDate').value || new Date().toISOString().slice(0,10);
+
+          const res = await fetch('/accounts/' + accountId + '/transactions', {
+            method: 'POST',
+            headers: {'Content-Type':'application/x-www-form-urlencoded'},
+            body: new URLSearchParams({ kind: qtKind, category, amount, description, date })
+          });
+          if (!res.ok) { alert('Ошибка сохранения'); return; }
+
+          closeQuickTx();
+          await refreshAccounts();
+        }
+
+        async function refreshAccounts() {
+          const res = await fetch('/api/accounts');
+          const data = await res.json();
+          accountsData.length = 0;
+          data.forEach(a => accountsData.push(a));
+          renderAccounts();
+        }
         </script>
 
         <script>
@@ -1260,22 +1459,70 @@ app.post('/accounts/:accountId/transactions/:txId/edit', async (req, res) => {
 });
 // ===== СОЗДАНИЕ ОБЪЕКТА =====
 app.post('/accounts', async (req, res) => {
-  if (!req.user) return res.redirect('/');
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
 
   try {
     const { name, type, contract_amount } = req.body;
-    if (!name || !name.trim()) return res.redirect('/');
+    if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
     const contract = parseFloat(contract_amount) || 0;
 
-    await pool.query(
-      'INSERT INTO accounts (user_id, name, type, currency, contract_amount) VALUES ($1, $2, $3, $4, $5)',
+    const result = await pool.query(
+      'INSERT INTO accounts (user_id, name, type, currency, contract_amount) VALUES ($1, $2, $3, $4, $5) RETURNING *',
       [req.user.id, name.trim(), type || null, 'RUB', contract]
     );
 
-    res.redirect('/');
+    res.json(result.rows[0]);   // возвращаем созданный объект (с id)
   } catch (err) {
     console.error(err);
-    res.status(500).send('Ошибка создания объекта');
+    res.status(500).json({ error: 'Ошибка создания объекта' });
+  }
+});
+// ===== API: СПИСОК ОБЪЕКТОВ (JSON) =====
+app.get('/api/accounts', async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = await pool.query(
+      'SELECT * FROM accounts WHERE user_id = $1 ORDER BY id DESC',
+      [req.user.id]
+    );
+    const accounts = result.rows;
+    const out = [];
+    for (const a of accounts) {
+      const s = await getAccountStats(a);
+      const earned = s.debt <= 0 ? s.profit : s.projectedProfit;
+      out.push({
+        id: a.id,
+        name: a.name,
+        type: a.type || 'другое',
+        contract: s.contract,
+        paid: s.paid,
+        expense: s.expense,
+        debt: s.debt,
+        earned: earned,
+        debtClosed: s.debt <= 0,
+        icon: typeIcon(a.type)
+      });
+    }
+    res.json(out);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ===== API: КАТЕГОРИИ (JSON) =====
+app.get('/api/categories', async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  const type = req.query.type === 'income' ? 'income' : 'expense';
+  try {
+    const result = await pool.query(
+      'SELECT name FROM categories WHERE user_id = $1 AND type = $2 ORDER BY name',
+      [req.user.id, type]
+    );
+    res.json(result.rows.map(r => r.name));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
   }
 });
 
