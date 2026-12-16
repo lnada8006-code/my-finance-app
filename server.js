@@ -722,9 +722,9 @@ app.get('/', async (req, res) => {
 }
 
 // Вычисляет выражение, только если оно "законченное"
-function let clean = expr.replace(/[+\-×÷]+$/, '');(expr) {
+function evalExprSafe(expr) {
   if (!expr) return '0';
-  let clean = expr.replace(/[+-×÷]+$/, '');
+  let clean = expr.replace(/[+\-×÷]+$/, '');
   if (clean === '') return '0';
   clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
   try {
