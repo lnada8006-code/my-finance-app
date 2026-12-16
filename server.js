@@ -760,6 +760,7 @@ function updateCalcDisplay(result, expr) {
   const dispEl = document.getElementById('qtDisplay');
   if (exprEl) exprEl.textContent = expr || '\u00A0';
   if (dispEl) dispEl.textContent = result || '0';
+  qtDisplay = result || '0';
 }
 
         async function saveQuickTx() {
