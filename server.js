@@ -263,7 +263,49 @@ const COMMON_STYLES = `
     background: #223a22;
     color: #b7f7b7;
   }
-`;
+  /* Кастомный селект */
+  .custom-select {
+    position: relative;
+    width: 100%;
+  }
+  .custom-select-trigger {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 14px;
+    background: #2a2a2a;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 15px;
+  }
+  .custom-select-trigger:hover { border-color: var(--primary); }
+  .custom-select-arrow { font-size: 10px; color: var(--muted); }
+  .custom-select-options {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-top: 4px;
+    max-height: 200px;
+    overflow-y: auto;
+    z-index: 1003;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .custom-select-option {
+    padding: 12px 14px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 15px;
+    border-bottom: 1px solid var(--border);
+  }
+  .custom-select-option:last-child { border-bottom: none; }
+  .custom-select-option:hover { background: var(--primary); color: white; }
+  `;
 
 // ===== ГЛАВНАЯ =====
 app.get('/', async (req, res) => {
@@ -505,21 +547,61 @@ app.get('/', async (req, res) => {
 </div>
 
     <div class="form-col" style="gap:8px; margin-bottom:12px;">
-      <select id="qtAccount" onchange="onQuickAccountChange()">
-        <option value="">Выберите объект...</option>
-      </select>
-      <div id="qtNewAccountFields" style="display:none; flex-direction:column; gap:8px;">
-        <input id="qtNewName" placeholder="Название нового объекта">
-        <select id="qtNewType">
-          <option value="заказ">🏗️ Заказ / подряд</option>
-          <option value="недвижимость">🏠 Недвижимость</option>
-          <option value="транспорт">🚗 Транспорт</option>
-          <option value="оборудование">📦 Оборудование</option>
-          <option value="другое">📁 Другое</option>
-        </select>
-        <input id="qtNewContract" type="number" step="0.01" min="0" placeholder="Сумма договора, ₽">
+      <!-- Кастомный селект объекта -->
+      <div class="custom-select" id="qtAccountSelect">
+        <div class="custom-select-trigger" onclick="toggleCustomSelect('qtAccountSelect')">
+          <span id="qtAccountLabel">Выберите объект...</span>
+          <span class="custom-select-arrow">▼</span>
+        </div>
+        <div class="custom-select-options" id="qtAccountOptions" style="display:none;"></div>
       </div>
-      <select id="qtCategory"></select>
+      <input type="hidden" id="qtAccount" value="">
+
+      <!-- Кастомный селект категории -->
+      <div class="custom-select" id="qtCategorySelect">
+        <div class="custom-select-trigger" onclick="toggleCustomSelect('qtCategorySelect')">
+          <span id="qtCategoryLabel">Выберите категорию...</span>
+          <span class="custom-select-arrow">▼</span>
+        </div>
+        <div class="custom-select-options" id="qtCategoryOptions" style="display:none;"></div>
+      </div>
+      <input type="hidden" id="qtCategory" value="">
+
+              // ===== КАСТОМНЫЙ СЕЛЕКТ =====
+        function toggleCustomSelect(id) {
+          const select = document.getElementById(id);
+          const options = select.querySelector('.custom-select-options');
+          const isOpen = options.style.display === 'block';
+          // Закрываем все открытые селекты
+          document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
+          if (!isOpen) {
+            options.style.display = 'block';
+          }
+        }
+
+        function selectCustomOption(selectId, value, label) {
+          const select = document.getElementById(selectId);
+          const trigger = select.querySelector('.custom-select-trigger');
+          const labelEl = trigger.querySelector('span');
+          labelEl.textContent = label;
+          // Обновляем скрытый input
+          const inputId = selectId.replace('Select', '');
+          const hiddenInput = document.getElementById(inputId);
+          if (hiddenInput) hiddenInput.value = value;
+          // Закрываем список
+          select.querySelector('.custom-select-options').style.display = 'none';
+          // Если это выбор объекта — обновляем категории
+          if (inputId === 'qtAccount') {
+            onQuickAccountChange();
+          }
+        }
+
+        // Закрытие селекта при клике вне его
+        document.addEventListener('click', function(e) {
+          if (!e.target.closest('.custom-select')) {
+            document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
+          }
+        });
       <input id="qtDescription" placeholder="Описание (необязательно)">
       <input id="qtDate" type="date">
     </div>
@@ -633,12 +715,14 @@ app.get('/', async (req, res) => {
           if (exprEl) exprEl.textContent = '\u00A0';
           document.getElementById('qtDescription').value = '';
           document.getElementById('qtDate').value = new Date().toISOString().slice(0,10);
-          document.getElementById('qtNewAccountFields').style.display = 'none';
-          document.getElementById('qtNewName').value = '';
-          document.getElementById('qtNewContract').value = '';
-          const sel = document.getElementById('qtAccount');
-                    sel.innerHTML = '<option value="">Выберите объект...</option>' +
-            accountsData.map(function(a) { return '<option value="' + a.id + '">' + a.name + '</option>'; }).join('');
+                    const optionsContainer = document.getElementById('qtAccountOptions');
+          optionsContainer.innerHTML = accountsData.map(function(a) {
+            return '<div class="custom-select-option" onclick="selectCustomOption(\'qtAccountSelect\', ' + a.id + ', \'' + a.name + '\')">' + a.name + '</div>';
+          }).join('');
+          document.getElementById('qtAccountLabel').textContent = 'Выберите объект...';
+          document.getElementById('qtAccount').value = '';
+          document.getElementById('qtCategoryLabel').textContent = 'Выберите категорию...';
+          document.getElementById('qtCategory').value = '';
           setQuickKind('expense');
           document.getElementById('quickTxModal').style.display = 'flex';
         }
@@ -658,21 +742,17 @@ app.get('/', async (req, res) => {
 
         function onQuickAccountChange() {
           const val = document.getElementById('qtAccount').value;
-          const newFields = document.getElementById('qtNewAccountFields');
-          if (val === '__new__') {
-            newFields.style.display = 'flex';
-          } else {
-            newFields.style.display = 'none';
-            if (val) loadCategoriesForQuick();
-          }
+          if (val) loadCategoriesForQuick();
         }
 
         async function loadCategoriesForQuick() {
           try {
             const res = await fetch('/api/categories?type=' + qtKind);
             const data = await res.json();
-            const sel = document.getElementById('qtCategory');
-            sel.innerHTML = data.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+            const optionsContainer = document.getElementById('qtCategoryOptions');
+            optionsContainer.innerHTML = data.map(function(c) {
+              return '<div class="custom-select-option" onclick="selectCustomOption(\'qtCategorySelect\', \'' + c + '\', \'' + c + '\')">' + c + '</div>';
+            }).join('');
           } catch (e) {
             console.error(e);
           }
