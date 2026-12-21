@@ -721,19 +721,28 @@ app.get('/', async (req, res) => {
   updateCalcDisplay(evalExprSafe(qtExpr), qtExpr);
 }
 
-// Вычисляет выражение, только если оно "законченное"
 function evalExprSafe(expr) {
   if (!expr) return '0';
-  let clean = expr.replace(/[+\-×÷]+$/, '');
-  if (clean === '') return '0';
-  clean = clean.replace(/,/g, '.').replace(/×/g, '*').replace(/÷/g, '/');
-  
+  // Убираем операторы в конце вручную (без регулярки)
+  while (expr.length > 0 && '+-×÷'.includes(expr[expr.length - 1])) {
+    expr = expr.slice(0, -1);
+  }
+  if (expr === '') return '0';
+
+  // Заменяем запятую на точку, × на *, ÷ на /
+  expr = expr.split(',').join('.').split('×').join('*').split('÷').join('/');
+
+  // Разбиваем на числа и операторы
   const tokens = [];
   let num = '';
-  for (let i = 0; i < clean.length; i++) {
-    const ch = clean[i];
-    if ('0123456789.'.includes(ch)) num += ch;
-    else if ('+-*/'.includes(ch)) { if (num !== '') { tokens.push(num); num = ''; } tokens.push(ch); }
+  for (let i = 0; i < expr.length; i++) {
+    const ch = expr[i];
+    if ('0123456789.'.includes(ch)) {
+      num += ch;
+    } else if ('+-*/'.includes(ch)) {
+      if (num !== '') { tokens.push(num); num = ''; }
+      tokens.push(ch);
+    }
   }
   if (num !== '') tokens.push(num);
   if (tokens.length === 0) return '0';
