@@ -638,8 +638,7 @@ app.get('/', async (req, res) => {
           document.getElementById('qtNewContract').value = '';
           const sel = document.getElementById('qtAccount');
                     sel.innerHTML = '<option value="">Выберите объект...</option>' +
-            accountsData.map(function(a) { return '<option value="' + a.id + '">' + a.name + '</option>'; }).join('') +
-            '<option value="__new__">+ Создать новый объект</option>';
+            accountsData.map(function(a) { return '<option value="' + a.id + '">' + a.name + '</option>'; }).join('');
           setQuickKind('expense');
           document.getElementById('quickTxModal').style.display = 'flex';
         }
@@ -795,23 +794,8 @@ function updateCalcDisplay(result, expr) {
           const amount = parseFloat(qtDisplay.replace(',', '.'));
           if (isNaN(amount) || amount <= 0) { alert('Введите сумму'); return; }
 
-          let accountId = document.getElementById('qtAccount').value;
-          const isNew = accountId === '__new__';
-
-          if (isNew) {
-            const name = document.getElementById('qtNewName').value.trim();
-            if (!name) { alert('Введите название объекта'); return; }
-            const type = document.getElementById('qtNewType').value;
-            const contract = parseFloat(document.getElementById('qtNewContract').value) || 0;
-            const res = await fetch('/accounts', {
-              method: 'POST',
-              headers: {'Content-Type':'application/x-www-form-urlencoded'},
-              body: new URLSearchParams({ name, type, contract_amount: contract })
-            });
-            if (!res.ok) { alert('Ошибка создания объекта'); return; }
-            const data = await res.json();
-            accountId = data.id;
-          }
+          const accountId = document.getElementById('qtAccount').value;
+          if (!accountId) { alert('Выберите объект'); return; }
 
           const category = document.getElementById('qtCategory').value;
           const description = document.getElementById('qtDescription').value.trim();
