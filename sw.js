@@ -1,13 +1,18 @@
-// Минимальный Service Worker для PWA
+// Service Worker для PWA (без кэширования HTML)
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+  self.skipWaiting(); // Активировать сразу, не ждать
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+  // Удаляем все старые кэши при активации
+  event.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))))
+  );
+  self.clients.claim();
 });
 
-// Пока не кэшируем ничего, просто пропускаем запросы дальше
+// Не перехватываем запросы — пусть идут напрямую в сеть
+// (это гарантирует, что браузер всегда получает свежий код)
 self.addEventListener('fetch', (event) => {
   // Ничего не делаем — запросы идут как обычно
 });
