@@ -567,41 +567,7 @@ app.get('/', async (req, res) => {
       </div>
       <input type="hidden" id="qtCategory" value="">
 
-              // ===== КАСТОМНЫЙ СЕЛЕКТ =====
-        function toggleCustomSelect(id) {
-          const select = document.getElementById(id);
-          const options = select.querySelector('.custom-select-options');
-          const isOpen = options.style.display === 'block';
-          // Закрываем все открытые селекты
-          document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
-          if (!isOpen) {
-            options.style.display = 'block';
-          }
-        }
 
-        function selectCustomOption(selectId, value, label) {
-          const select = document.getElementById(selectId);
-          const trigger = select.querySelector('.custom-select-trigger');
-          const labelEl = trigger.querySelector('span');
-          labelEl.textContent = label;
-          // Обновляем скрытый input
-          const inputId = selectId.replace('Select', '');
-          const hiddenInput = document.getElementById(inputId);
-          if (hiddenInput) hiddenInput.value = value;
-          // Закрываем список
-          select.querySelector('.custom-select-options').style.display = 'none';
-          // Если это выбор объекта — обновляем категории
-          if (inputId === 'qtAccount') {
-            onQuickAccountChange();
-          }
-        }
-
-        // Закрытие селекта при клике вне его
-        document.addEventListener('click', function(e) {
-          if (!e.target.closest('.custom-select')) {
-            document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
-          }
-        });
       <input id="qtDescription" placeholder="Описание (необязательно)">
       <input id="qtDate" type="date">
     </div>
@@ -899,6 +865,41 @@ function updateCalcDisplay(result, expr) {
           data.forEach(a => accountsData.push(a));
           renderAccounts();
         }
+                        // ===== КАСТОМНЫЙ СЕЛЕКТ =====
+        function toggleCustomSelect(id) {
+          const select = document.getElementById(id);
+          const options = select.querySelector('.custom-select-options');
+          const isOpen = options.style.display === 'block';
+          // Закрываем все открытые селекты
+          document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
+          if (!isOpen) {
+            options.style.display = 'block';
+          }
+        }
+
+        function selectCustomOption(selectId, value, label) {
+          const select = document.getElementById(selectId);
+          const trigger = select.querySelector('.custom-select-trigger');
+          const labelEl = trigger.querySelector('span');
+          labelEl.textContent = label;
+          // Обновляем скрытый input
+          const inputId = selectId.replace('Select', '');
+          const hiddenInput = document.getElementById(inputId);
+          if (hiddenInput) hiddenInput.value = value;
+          // Закрываем список
+          select.querySelector('.custom-select-options').style.display = 'none';
+          // Если это выбор объекта — обновляем категории
+          if (inputId === 'qtAccount') {
+            onQuickAccountChange();
+          }
+        }
+
+        // Закрытие селекта при клике вне его
+        document.addEventListener('click', function(e) {
+          if (!e.target.closest('.custom-select')) {
+            document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
+          }
+        });
         </script>
 
                         <script>
