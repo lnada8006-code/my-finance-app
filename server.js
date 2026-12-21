@@ -717,7 +717,7 @@ app.get('/', async (req, res) => {
           document.getElementById('qtDate').value = new Date().toISOString().slice(0,10);
                     const optionsContainer = document.getElementById('qtAccountOptions');
           optionsContainer.innerHTML = accountsData.map(function(a) {
-            return '<div class="custom-select-option" onclick="selectCustomOption(\'qtAccountSelect\', ' + a.id + ', \'' + a.name + '\')">' + a.name + '</div>';
+            return '<div class="custom-select-option" onclick="selectCustomOption(&quot;qtAccountSelect&quot;, ' + a.id + ', &quot;' + a.name.replace(/"/g, '&quot;') + '&quot;)">' + a.name + '</div>';
           }).join('');
           document.getElementById('qtAccountLabel').textContent = 'Выберите объект...';
           document.getElementById('qtAccount').value = '';
@@ -751,7 +751,7 @@ app.get('/', async (req, res) => {
             const data = await res.json();
             const optionsContainer = document.getElementById('qtCategoryOptions');
             optionsContainer.innerHTML = data.map(function(c) {
-              return '<div class="custom-select-option" onclick="selectCustomOption(\'qtCategorySelect\', \'' + c + '\', \'' + c + '\')">' + c + '</div>';
+              return '<div class="custom-select-option" onclick="selectCustomOption(&quot;qtCategorySelect&quot;, &quot;' + c.replace(/"/g, '&quot;') + '&quot;, &quot;' + c.replace(/"/g, '&quot;') + '&quot;)">' + c + '</div>';
             }).join('');
           } catch (e) {
             console.error(e);
