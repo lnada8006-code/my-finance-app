@@ -415,13 +415,24 @@ app.get('/', async (req, res) => {
           <a href="/logout" style="display:block; padding:12px 0; color:var(--danger); text-decoration:none;">🚪 Выйти</a>
         </div>
 
-                <!-- Кнопка FAB (плюс) -->
-                <button class="fab" onclick="openQuickTx()">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-        </button>
+                <!-- FAB-меню -->
+<div id="fabMenu" style="position:fixed; bottom:90px; right:24px; display:none; flex-direction:column; gap:12px; z-index:1000;">
+  <button onclick="openCreateModal(); toggleFabMenu();" style="width:56px; height:56px; border-radius:50%; background:var(--card); color:var(--text); border:1px solid var(--border); font-size:12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+    📁
+    <span style="font-size:10px; margin-top:2px;">Объект</span>
+  </button>
+  <button onclick="openQuickTx(); toggleFabMenu();" style="width:56px; height:56px; border-radius:50%; background:var(--primary); color:white; border:none; font-size:12px; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(252,63,29,0.4);">
+    ➕
+    <span style="font-size:10px; margin-top:2px;">Операция</span>
+  </button>
+</div>
+
+<button class="fab" onclick="toggleFabMenu()">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="12" y1="5" x2="12" y2="19"></line>
+    <line x1="5" y1="12" x2="19" y2="12"></line>
+  </svg>
+</button>
 
         <!-- Модальное окно создания объекта -->
         <div id="createModal" class="modal-overlay">
@@ -598,6 +609,14 @@ app.get('/', async (req, res) => {
           } else {
             sidebar.style.left = '0px';
             overlay.style.display = 'block';
+          }
+        }
+                  function toggleFabMenu() {
+          const menu = document.getElementById('fabMenu');
+          if (menu.style.display === 'flex') {
+            menu.style.display = 'none';
+          } else {
+            menu.style.display = 'flex';
           }
         }
                   // ===== БЫСТРАЯ ОПЕРАЦИЯ =====
