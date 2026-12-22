@@ -1110,23 +1110,78 @@ app.get('/accounts/:id', async (req, res) => {
         <h3>Операции</h3>
         <div class="card" style="margin-bottom:20px;">${txHtml}</div>
 
-        <h3>Добавить операцию</h3>
-        <form method="POST" action="/accounts/${account.id}/transactions" class="form-col">
-          <select name="kind" onchange="updateCategories(this.value)">
-            <option value="income">💰 Доход (поступление от заказчика)</option>
-            <option value="expense">💸 Расход (трата)</option>
-          </select>
-          <select name="category" id="categorySelect">
-            <option value="Задаток">Задаток</option>
-            <option value="Оплата от заказчика">Оплата от заказчика</option>
-            <option value="Прочее поступление">Прочее поступление</option>
-          </select>
-          <input name="amount" type="number" step="0.01" min="0" placeholder="Сумма, ₽" required>
-          <input name="description" placeholder="Описание (необязательно)">
-          <input name="date" type="date">
-          <button type="submit">Добавить</button>
-        </form>
+        <!-- FAB для добавления операции -->
+        <button class="fab" onclick="openQuickTxAccount()">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+        </button>
 
+                <!-- БЫСТРАЯ ОПЕРАЦИЯ (для страницы объекта) -->
+        <div id="quickTxModalAccount" class="modal-overlay" style="display:none;">
+          <div class="modal-content" style="max-width:420px; padding:16px;">
+            <div class="row" style="margin-bottom:12px;">
+              <button type="button" onclick="closeQuickTxAccount()" style="background:none; border:none; color:var(--muted); font-size:15px; cursor:pointer;">Отмена</button>
+              <div style="font-weight:600;">Новая операция</div>
+              <button type="button" onclick="saveQuickTxAccount()" style="background:none; border:none; color:var(--primary); font-size:15px; cursor:pointer; font-weight:600;">Сохранить</button>
+            </div>
+
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+              <button type="button" id="qtKindExpenseAccount" onclick="setQuickKindAccount('expense')" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); background:var(--primary); color:white; font-weight:600; cursor:pointer;">Расход</button>
+              <button type="button" id="qtKindIncomeAccount" onclick="setQuickKindAccount('income')" style="flex:1; padding:10px; border-radius:10px; border:1px solid var(--border); background:#2a2a2a; color:var(--text); font-weight:600; cursor:pointer;">Доход</button>
+            </div>
+
+            <div style="text-align:center; margin:10px 0 12px; overflow:hidden;">
+              <div id="qtExprAccount" style="font-size:14px; color:var(--muted); min-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">&nbsp;</div>
+              <div id="qtDisplayAccount" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">0</div>
+            </div>
+
+            <div class="form-col" style="gap:8px; margin-bottom:12px;">
+              <!-- Кастомный селект категории -->
+              <div class="custom-select" id="qtCategorySelectAccount">
+                <div class="custom-select-trigger" onclick="toggleCustomSelect('qtCategorySelectAccount')">
+                  <span id="qtCategoryLabelAccount">Выберите категорию...</span>
+                  <span class="custom-select-arrow">▼</span>
+                </div>
+                <div class="custom-select-options" id="qtCategoryOptionsAccount" style="display:none;"></div>
+              </div>
+              <input type="hidden" id="qtCategoryAccount" value="">
+
+              <!-- Автокомплит магазина / описания -->
+              <div style="position:relative;">
+                <input id="qtDescriptionAccount" placeholder="Магазин / описание (необязательно)" autocomplete="off"
+                       oninput="filterShopsAccount()" onfocus="filterShopsAccount()"
+                       style="width:100%; padding:12px 14px; background:#2a2a2a; border:1px solid var(--border); border-radius:12px; color:var(--text); font-size:15px;">
+                <div id="qtShopOptionsAccount" class="custom-select-options" style="display:none; max-height:200px; overflow-y:auto;"></div>
+              </div>
+
+              <input id="qtDateAccount" type="date">
+            </div>
+
+            <!-- КАЛЬКУЛЯТОР -->
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+              <button type="button" onclick="calcKeyAccount('7')" class="calc-btn">7</button>
+              <button type="button" onclick="calcKeyAccount('8')" class="calc-btn">8</button>
+              <button type="button" onclick="calcKeyAccount('9')" class="calc-btn">9</button>
+              <button type="button" onclick="calcKeyAccount('÷')" class="calc-op">÷</button>
+              <button type="button" onclick="calcKeyAccount('4')" class="calc-btn">4</button>
+              <button type="button" onclick="calcKeyAccount('5')" class="calc-btn">5</button>
+              <button type="button" onclick="calcKeyAccount('6')" class="calc-btn">6</button>
+              <button type="button" onclick="calcKeyAccount('×')" class="calc-op">×</button>
+              <button type="button" onclick="calcKeyAccount('1')" class="calc-btn">1</button>
+              <button type="button" onclick="calcKeyAccount('2')" class="calc-btn">2</button>
+              <button type="button" onclick="calcKeyAccount('3')" class="calc-btn">3</button>
+              <button type="button" onclick="calcKeyAccount('-')" class="calc-op">−</button>
+              <button type="button" onclick="calcKeyAccount(',')" class="calc-btn">,</button>
+              <button type="button" onclick="calcKeyAccount('0')" class="calc-btn">0</button>
+              <button type="button" onclick="calcKeyAccount('←')" class="calc-btn">←</button>
+              <button type="button" onclick="calcKeyAccount('+')" class="calc-op">+</button>
+              <button type="button" onclick="calcKeyAccount('C')" class="calc-btn" style="grid-column:span 3;">C</button>
+              <button type="button" onclick="calcKeyAccount('=')" class="calc-op">=</button>
+            </div>
+          </div>
+        </div>
                 <!-- ВЫДВИЖНОЕ МЕНЮ ОБЪЕКТА -->
         <div id="accountSidebarOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1001;" onclick="closeAccountModal()"></div>
         <div id="accountSidebar" style="position:fixed; top:0; left:-320px; width:320px; height:100%; background:var(--card); color:var(--text); z-index:1002; transition:left 0.3s; box-shadow:2px 0 10px rgba(0,0,0,0.1); padding:20px; box-sizing:border-box; overflow-y:auto;">
@@ -1300,6 +1355,174 @@ app.get('/accounts/:id', async (req, res) => {
           }
         }
           
+                // ===== БЫСТРАЯ ОПЕРАЦИЯ (для страницы объекта) =====
+        let qtKindAccount = 'expense';
+        let qtExprAccount = '';
+        let qtDisplayAccount = '0';
+
+        function openQuickTxAccount() {
+          qtKindAccount = 'expense';
+          qtExprAccount = '';
+          qtDisplayAccount = '0';
+          document.getElementById('qtDisplayAccount').textContent = '0';
+          const exprEl = document.getElementById('qtExprAccount');
+          if (exprEl) exprEl.textContent = '\u00A0';
+          document.getElementById('qtDescriptionAccount').value = '';
+          document.getElementById('qtDateAccount').value = new Date().toISOString().slice(0,10);
+          document.getElementById('qtCategoryLabelAccount').textContent = 'Выберите категорию...';
+          document.getElementById('qtCategoryAccount').value = '';
+          setQuickKindAccount('expense');
+          loadShopsAccount();
+          document.getElementById('quickTxModalAccount').style.display = 'flex';
+        }
+
+        function closeQuickTxAccount() {
+          document.getElementById('quickTxModalAccount').style.display = 'none';
+        }
+
+        function setQuickKindAccount(kind) {
+          qtKindAccount = kind;
+          document.getElementById('qtKindExpenseAccount').style.background = kind === 'expense' ? 'var(--primary)' : '#2a2a2a';
+          document.getElementById('qtKindExpenseAccount').style.color = kind === 'expense' ? 'white' : 'var(--text)';
+          document.getElementById('qtKindIncomeAccount').style.background = kind === 'income' ? 'var(--primary)' : '#2a2a2a';
+          document.getElementById('qtKindIncomeAccount').style.color = kind === 'income' ? 'white' : 'var(--text)';
+          loadCategoriesForQuickAccount();
+        }
+
+        async function loadCategoriesForQuickAccount() {
+          try {
+            const res = await fetch('/api/categories?type=' + qtKindAccount);
+            const data = await res.json();
+            const optionsContainer = document.getElementById('qtCategoryOptionsAccount');
+            optionsContainer.innerHTML = data.map(function(c) {
+              return '<div class="custom-select-option" onclick="selectCustomOptionAccount(\'qtCategorySelectAccount\', &quot;' + c.replace(/"/g, '&quot;') + '&quot;, &quot;' + c.replace(/"/g, '&quot;') + '&quot;)">' + c + '</div>';
+            }).join('');
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        function selectCustomOptionAccount(selectId, value, label) {
+          const select = document.getElementById(selectId);
+          const trigger = select.querySelector('.custom-select-trigger');
+          const labelEl = trigger.querySelector('span');
+          labelEl.textContent = label;
+          const inputId = selectId.replace('Select', '');
+          const hiddenInput = document.getElementById(inputId);
+          if (hiddenInput) hiddenInput.value = value;
+          select.querySelector('.custom-select-options').style.display = 'none';
+        }
+
+        function calcKeyAccount(key) {
+          if (key === 'C') { qtExprAccount = ''; updateCalcDisplayAccount('0', ''); return; }
+          if (key === '←') { qtExprAccount = qtExprAccount.slice(0, -1); updateCalcDisplayAccount(evalExprSafeAccount(qtExprAccount), qtExprAccount); return; }
+          if (key === '=') { const res = evalExprSafeAccount(qtExprAccount); qtExprAccount = res; updateCalcDisplayAccount(res, ''); return; }
+          if (key === ',') {
+            const parts = qtExprAccount.split(/[\+\-\×\÷]/);
+            const last = parts[parts.length - 1];
+            if (!last.includes(',')) qtExprAccount += (last === '' ? '0,' : ',');
+            updateCalcDisplayAccount(evalExprSafeAccount(qtExprAccount), qtExprAccount);
+            return;
+          }
+          if ('+-×÷'.includes(key)) {
+            if (qtExprAccount === '') qtExprAccount = '0';
+            const lastChar = qtExprAccount.slice(-1);
+            if ('+-×÷'.includes(lastChar)) qtExprAccount = qtExprAccount.slice(0, -1) + key;
+            else qtExprAccount += key;
+            updateCalcDisplayAccount(evalExprSafeAccount(qtExprAccount), qtExprAccount);
+            return;
+          }
+          const parts = qtExprAccount.split(/[\+\-\×\÷]/);
+          let last = parts[parts.length - 1];
+          if (last === '0' && key !== ',') qtExprAccount = qtExprAccount.slice(0, -1) + key;
+          else if (last === '' && key === '0') qtExprAccount += '0';
+          else qtExprAccount += key;
+          updateCalcDisplayAccount(evalExprSafeAccount(qtExprAccount), qtExprAccount);
+        }
+
+        function evalExprSafeAccount(expr) {
+          if (!expr) return '0';
+          while (expr.length > 0 && '+-×÷'.includes(expr[expr.length - 1])) expr = expr.slice(0, -1);
+          if (expr === '') return '0';
+          expr = expr.split(',').join('.').split('×').join('*').split('÷').join('/');
+          const tokens = [];
+          let num = '';
+          for (let i = 0; i < expr.length; i++) {
+            const ch = expr[i];
+            if ('0123456789.'.includes(ch)) num += ch;
+            else if ('+-*/'.includes(ch)) { if (num !== '') { tokens.push(num); num = ''; } tokens.push(ch); }
+          }
+          if (num !== '') tokens.push(num);
+          if (tokens.length === 0) return '0';
+          let result = parseFloat(tokens[0]);
+          if (isNaN(result)) return '0';
+          let i = 1;
+          while (i < tokens.length) {
+            const op = tokens[i], next = parseFloat(tokens[i + 1]);
+            if (isNaN(next)) break;
+            if (op === '*') { result *= next; i += 2; }
+            else if (op === '/') { if (next === 0) return 'Ошибка'; result /= next; i += 2; }
+            else if (op === '+') { result += next; i += 2; }
+            else if (op === '-') { result -= next; i += 2; }
+            else break;
+          }
+          if (!isFinite(result)) return 'Ошибка';
+          return String(Math.round(result * 100) / 100).replace('.', ',');
+        }
+
+        function updateCalcDisplayAccount(result, expr) {
+          const exprEl = document.getElementById('qtExprAccount');
+          const dispEl = document.getElementById('qtDisplayAccount');
+          if (exprEl) exprEl.textContent = expr || '\u00A0';
+          if (dispEl) dispEl.textContent = result || '0';
+          qtDisplayAccount = result || '0';
+        }
+
+        async function saveQuickTxAccount() {
+          const amount = parseFloat(qtDisplayAccount.replace(',', '.'));
+          if (isNaN(amount) || amount <= 0) { alert('Введите сумму'); return; }
+          const category = document.getElementById('qtCategoryAccount').value;
+          const description = document.getElementById('qtDescriptionAccount').value.trim();
+          const date = document.getElementById('qtDateAccount').value || new Date().toISOString().slice(0,10);
+          const res = await fetch('/accounts/' + ACCOUNT_ID + '/transactions', {
+            method: 'POST',
+            headers: {'Content-Type':'application/x-www-form-urlencoded'},
+            body: new URLSearchParams({ kind: qtKindAccount, category, amount, description, date })
+          });
+          if (!res.ok) { alert('Ошибка сохранения'); return; }
+          closeQuickTxAccount();
+          window.location.reload();
+        }
+
+        let allShopsAccount = [];
+        async function loadShopsAccount() {
+          try {
+            const res = await fetch('/api/shops');
+            allShopsAccount = await res.json();
+          } catch (e) { console.error(e); }
+        }
+        function filterShopsAccount() {
+          const input = document.getElementById('qtDescriptionAccount');
+          const options = document.getElementById('qtShopOptionsAccount');
+          const query = input.value.toLowerCase().trim();
+          const filtered = query ? allShopsAccount.filter(s => s.name.toLowerCase().includes(query)) : allShopsAccount;
+          if (filtered.length === 0) { options.style.display = 'none'; return; }
+          options.innerHTML = filtered.map(function(s) {
+            return '<div class="custom-select-option" onclick="selectShopAccount(&quot;' + s.name.replace(/"/g, '&quot;') + '&quot;)">' + s.name + '</div>';
+          }).join('');
+          options.style.display = 'block';
+        }
+        function selectShopAccount(name) {
+          document.getElementById('qtDescriptionAccount').value = name;
+          document.getElementById('qtShopOptionsAccount').style.display = 'none';
+        }
+        document.addEventListener('click', function(e) {
+          const input = document.getElementById('qtDescriptionAccount');
+          const options = document.getElementById('qtShopOptionsAccount');
+          if (input && options && e.target !== input && !options.contains(e.target)) {
+            options.style.display = 'none';
+          }
+        });
                 function openAccountModal() {
           document.getElementById('accountSidebar').style.left = '0px';
           document.getElementById('accountSidebarOverlay').style.display = 'block';
