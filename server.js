@@ -1395,7 +1395,7 @@ app.get('/accounts/:id', async (req, res) => {
             const data = await res.json();
             const optionsContainer = document.getElementById('qtCategoryOptionsAccount');
             optionsContainer.innerHTML = data.map(function(c) {
-              return '<div class="custom-select-option" onclick="selectCustomOptionAccount(\'qtCategorySelectAccount\', &quot;' + c.replace(/"/g, '&quot;') + '&quot;, &quot;' + c.replace(/"/g, '&quot;') + '&quot;)">' + c + '</div>';
+              return '<div class="custom-select-option" onclick="selectCustomOptionAccount(&quot;qtCategorySelectAccount&quot;, &quot;' + c.replace(/"/g, '&quot;') + '&quot;, &quot;' + c.replace(/"/g, '&quot;') + '&quot;)">' + c + '</div>';
             }).join('');
           } catch (e) {
             console.error(e);
