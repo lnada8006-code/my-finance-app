@@ -1126,44 +1126,59 @@ app.get('/accounts/:id', async (req, res) => {
           <input name="date" type="date">
           <button type="submit">Добавить</button>
         </form>
-        <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ И ЗАМЕТКИ -->
-        <div id="accountModal" class="modal-overlay" style="display:none;">
-          <div class="modal-content" style="max-width:500px;">
-            <div class="row" style="margin-bottom:16px;">
-              <div style="display:flex; gap:12px;">
-                <button type="button" onclick="switchTab('edit')" id="tabEdit" style="background:none; border:none; color:var(--text); font-size:16px; font-weight:600; cursor:pointer; padding:4px 8px; border-bottom:2px solid var(--primary);">Редактировать</button>
-                <button type="button" onclick="switchTab('notes')" id="tabNotes" style="background:none; border:none; color:var(--muted); font-size:16px; font-weight:600; cursor:pointer; padding:4px 8px;">Заметки</button>
-              </div>
-              <button onclick="closeAccountModal()" style="background:none; border:none; color:var(--muted); font-size:24px; cursor:pointer;">✕</button>
-            </div>
 
-            <!-- ВКЛАДКА РЕДАКТИРОВАНИЯ -->
-            <div id="tabContentEdit">
-              <form method="POST" action="/accounts/${account.id}/edit" class="form-col">
-                <label class="muted" style="font-size:13px;">Название</label>
-                <input name="name" value="${account.name.replace(/"/g, '&quot;')}" required>
+                <!-- ВЫДВИЖНОЕ МЕНЮ ОБЪЕКТА -->
+        <div id="accountSidebarOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1001;" onclick="closeAccountModal()"></div>
+        <div id="accountSidebar" style="position:fixed; top:0; left:-320px; width:320px; height:100%; background:var(--card); color:var(--text); z-index:1002; transition:left 0.3s; box-shadow:2px 0 10px rgba(0,0,0,0.1); padding:20px; box-sizing:border-box; overflow-y:auto;">
+          <div class="row" style="margin-bottom:16px;">
+            <div style="font-weight:600;">Объект</div>
+            <button onclick="closeAccountModal()" style="background:none; border:none; color:var(--muted); font-size:24px; cursor:pointer;">✕</button>
+          </div>
 
-                <label class="muted" style="font-size:13px;">Тип</label>
-                <select name="type">
+          <!-- ВКЛАДКА РЕДАКТИРОВАНИЯ -->
+          <div id="tabContentEdit">
+            <form method="POST" action="/accounts/${account.id}/edit" class="form-col">
+              <label class="muted" style="font-size:13px;">Название</label>
+              <input name="name" value="${account.name.replace(/"/g, '&quot;')}" required>
+
+              <label class="muted" style="font-size:13px;">Тип</label>
+              <div class="custom-select" id="accTypeSelect">
+                <div class="custom-select-trigger" onclick="toggleCustomSelect('accTypeSelect')">
+                  <span id="accTypeLabel">${account.type || 'заказ'}</span>
+                  <span class="custom-select-arrow">▼</span>
+                </div>
+                <div class="custom-select-options" id="accTypeOptions" style="display:none;">
                   ${['заказ', 'недвижимость', 'транспорт', 'оборудование', 'другое'].map(t =>
-                    `<option value="${t}" ${account.type === t ? 'selected' : ''}>${t}</option>`
+                    `<div class="custom-select-option" onclick="selectAccType('${t}')">${t}</div>`
                   ).join('')}
-                </select>
-
-                <label class="muted" style="font-size:13px;">Сумма договора, ₽</label>
-                <input name="contract_amount" type="number" step="0.01" min="0" value="${account.contract_amount || 0}">
-
-                <button type="submit" style="margin-top:8px;">Сохранить</button>
-              </form>
-            </div>
-            <!-- ВКЛАДКА ЗАМЕТОК -->
-            <div id="tabContentNotes" style="display:none;">
-              <div id="notesList" style="max-height:400px; overflow-y:auto; margin-bottom:12px;"></div>
-              <div class="form-col">
-                <textarea id="newNoteContent" placeholder="Текст новой заметки..." style="width:100%; height:100px; padding:12px; background:#2a2a2a; color:var(--text); border:1px solid var(--border); border-radius:12px; font-family:inherit; font-size:15px; resize:vertical;"></textarea>
-                <button type="button" onclick="addNote()" style="width:100%;">Добавить заметку</button>
+                </div>
               </div>
+              <input type="hidden" name="type" id="accType" value="${account.type || 'заказ'}">
+
+              <label class="muted" style="font-size:13px;">Сумма договора, ₽</label>
+              <input name="contract_amount" type="number" step="0.01" min="0" value="${account.contract_amount || 0}">
+
+              <button type="submit" style="margin-top:8px;">Сохранить</button>
+            </form>
+          </div>
+
+            <!-- ВКЛАДКА ЗАМЕТОК -->
+          <div id="tabContentNotes">
+            <div id="notesList" style="max-height:300px; overflow-y:auto; margin-bottom:12px;"></div>
+            <div class="form-col">
+              <textarea id="newNoteContent" placeholder="Текст новой заметки..." style="width:100%; height:100px; padding:12px; background:#2a2a2a; color:var(--text); border:1px solid var(--border); border-radius:12px; font-family:inherit; font-size:15px; resize:vertical;"></textarea>
+              <button type="button" onclick="addNote()" style="width:100%;">Добавить заметку</button>
             </div>
+          </div>
+
+          <!-- КНОПКА УДАЛЕНИЯ -->
+          <hr style="margin:20px 0; border:none; border-top:1px solid var(--border);">
+          <form method="POST" action="/accounts/${account.id}/delete" onsubmit="return confirm('Удалить объект и все его операции? Это действие нельзя отменить.');">
+            <button type="submit" style="background:none; border:1px solid var(--danger); color:var(--danger); padding:12px; border-radius:12px; width:100%; cursor:pointer; font-size:15px;">
+              Удалить объект
+            </button>
+          </form>
+        </div>
         </div>
         </div>
                 <!-- МОДАЛЬНОЕ ОКНО РЕДАКТИРОВАНИЯ -->
@@ -1286,10 +1301,17 @@ app.get('/accounts/:id', async (req, res) => {
         }
           
                 function openAccountModal() {
-          document.getElementById('accountModal').style.display = 'flex';
+          document.getElementById('accountSidebar').style.left = '0px';
+          document.getElementById('accountSidebarOverlay').style.display = 'block';
         }
         function closeAccountModal() {
-          document.getElementById('accountModal').style.display = 'none';
+          document.getElementById('accountSidebar').style.left = '-320px';
+          document.getElementById('accountSidebarOverlay').style.display = 'none';
+        }
+                  function selectAccType(value) {
+          document.getElementById('accType').value = value;
+          document.getElementById('accTypeLabel').textContent = value;
+          document.getElementById('accTypeOptions').style.display = 'none';
         }
         function switchTab(tab) {
           document.getElementById('tabContentEdit').style.display = tab === 'edit' ? 'block' : 'none';
@@ -1375,6 +1397,15 @@ app.get('/accounts/:id', async (req, res) => {
             loadNotes();
           } else {
             alert('Ошибка удаления');
+          }
+        }
+                  function toggleCustomSelect(id) {
+          const select = document.getElementById(id);
+          const options = select.querySelector('.custom-select-options');
+          const isOpen = options.style.display === 'block';
+          document.querySelectorAll('.custom-select-options').forEach(el => el.style.display = 'none');
+          if (!isOpen) {
+            options.style.display = 'block';
           }
         }
         </script>
