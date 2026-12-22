@@ -1644,7 +1644,13 @@ app.post('/accounts', async (req, res) => {
 
   try {
     const { name, type, contract_amount } = req.body;
-    if (!name || !name.trim()) return res.status(400).json({ error: 'Name required' });
+    if (!name || !name.trim()) {
+      // Если это обычная форма — редирект; если fetch — JSON
+      if (req.headers.accept && req.headers.accept.includes('application/json')) {
+        return res.status(400).json({ error: 'Name required' });
+      }
+      return res.redirect('/');
+    }
     const contract = parseFloat(contract_amount) || 0;
 
     const result = await pool.query(
@@ -1652,10 +1658,18 @@ app.post('/accounts', async (req, res) => {
       [req.user.id, name.trim(), type || null, 'RUB', contract]
     );
 
-    res.json(result.rows[0]);   // возвращаем созданный объект (с id)
+    // Если это fetch (Accept: application/json) — возвращаем JSON
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      return res.json(result.rows[0]);
+    }
+    // Если обычная форма — редирект на главную
+    res.redirect('/');
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Ошибка создания объекта' });
+    if (req.headers.accept && req.headers.accept.includes('application/json')) {
+      return res.status(500).json({ error: 'Ошибка создания объекта' });
+    }
+    res.status(500).send('Ошибка создания объекта');
   }
 });
 // ===== API: СПИСОК ОБЪЕКТОВ (JSON) =====
