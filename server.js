@@ -1721,6 +1721,21 @@ app.get('/api/categories', async (req, res) => {
   }
 });
 
+// ===== API: СПИСОК МАГАЗИНОВ =====
+app.get('/api/shops', async (req, res) => {
+  if (!req.user) return res.status(401).json({ error: 'Unauthorized' });
+  try {
+    const result = await pool.query(
+      'SELECT id, name FROM shops WHERE user_id = $1 ORDER BY name',
+      [req.user.id]
+    );
+    res.json(result.rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Server error' });
+  }
+});
+
 // ===== АВТОРИЗАЦИЯ =====
 app.get('/auth/yandex', passport.authenticate('yandex'));
 app.get('/auth/callback',
