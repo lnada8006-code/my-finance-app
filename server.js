@@ -896,9 +896,9 @@ function updateCalcDisplay(result, expr) {
             options.style.display = 'none';
             return;
           }
-          options.innerHTML = filtered.map(s =>
-            '<div class="custom-select-option" onclick="selectShop(\'' + s.name.replace(/'/g, "\\'") + '\')">' + s.name + '</div>'
-          ).join('');
+                    options.innerHTML = filtered.map(function(s) {
+            return '<div class="custom-select-option" onclick="selectShop(&quot;' + s.name.replace(/"/g, '&quot;') + '&quot;)">' + s.name + '</div>';
+          }).join('');
           options.style.display = 'block';
         }
 
