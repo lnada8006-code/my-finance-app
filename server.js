@@ -424,7 +424,7 @@ app.get('/', async (req, res) => {
       <body>
         <style>${COMMON_STYLES}</style>
 
-        <div class="row" style="margin-bottom:20px;">
+        <div class="row" style="margin-bottom:8px; position: sticky; top: 0; z-index: 100; background: var(--bg); padding: 10px 0;">
           <div class="row" style="gap:12px; cursor:pointer;" onclick="toggleSidebar()">
                         ${req.user.avatar_url 
               ? `<img src="${req.user.avatar_url}" alt="avatar" style="width:42px; height:42px; border-radius:50%; object-fit:cover;">`
@@ -510,17 +510,17 @@ app.get('/', async (req, res) => {
 
         <h3>Мои объекты</h3>
 
-        <div class="card" style="margin-bottom:14px; display:flex; flex-direction:column; gap:8px;">
-          <input id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderAccounts()">
-          <div style="display:flex; gap:8px; align-items:center;">
-            <select id="sortSelect" onchange="renderAccounts()" style="flex:1;">
+                <div class="card" style="margin-bottom:14px; display:flex; flex-direction:column; gap:6px; position: sticky; top: 62px; z-index: 99; padding: 10px;">
+          <input id="searchInput" placeholder="🔍 Поиск по названию..." oninput="renderAccounts()" style="padding: 8px 12px; font-size: 14px;">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="sortSelect" onchange="renderAccounts()" style="flex:1; padding: 8px 12px; font-size: 14px;">
               <option value="date">По дате (новые сверху)</option>
               <option value="name">По названию (А–Я)</option>
               <option value="contract">По сумме договора</option>
               <option value="debt">По долгу (большие сверху)</option>
               <option value="earned">По заработку</option>
             </select>
-            <label style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); white-space:nowrap;">
+            <label style="display:flex; align-items:center; gap:4px; font-size:12px; color:var(--muted); white-space:nowrap;">
               <input type="checkbox" id="hidePaidCheck" onchange="renderAccounts()" style="width:auto;"> Скрыть оплаченные
             </label>
           </div>
