@@ -454,6 +454,7 @@ app.get('/', async (req, res) => {
             </div>
           </div>
           <a href="/settings" style="display:block; padding:12px 0; color:var(--text); text-decoration:none; border-bottom:1px solid var(--border);">⚙️ Настройки</a>
+          <a href="/shops" style="display:block; padding:12px 0; color:var(--text); text-decoration:none; border-bottom:1px solid var(--border);">🏪 Магазины</a>
           <a href="/logout" style="display:block; padding:12px 0; color:var(--danger); text-decoration:none;">🚪 Выйти</a>
         </div>
 
@@ -1733,6 +1734,85 @@ app.get('/api/shops', async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
+  }
+});
+
+// ===== УПРАВЛЕНИЕ МАГАЗИНАМИ =====
+app.get('/shops', async (req, res) => {
+  if (!req.user) return res.redirect('/');
+  try {
+    const shopsResult = await pool.query(
+      'SELECT * FROM shops WHERE user_id = $1 ORDER BY name',
+      [req.user.id]
+    );
+    const shops = shopsResult.rows;
+
+    const renderList = shops.length
+      ? shops.map(s => `
+          <div class="row" style="padding:10px 0; border-bottom:1px solid var(--border);">
+            <span>${s.name}</span>
+            <form method="POST" action="/shops/${s.id}/delete" style="margin:0;" onsubmit="return confirm('Удалить магазин?');">
+              <button type="submit" style="background:none; border:none; color:var(--danger); font-size:16px; cursor:pointer;">✕</button>
+            </form>
+          </div>
+        `).join('')
+      : '<div class="muted" style="padding:10px 0;">Магазинов пока нет</div>';
+
+    res.send(`
+      <!DOCTYPE html>
+      <html><head><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Магазины</title></head>
+      <body>
+        <style>${COMMON_STYLES}</style>
+
+        <a href="/">← На главную</a>
+        <h2 style="margin-top:16px;">Управление магазинами</h2>
+
+        <div class="card" style="margin-bottom:16px;">${renderList}</div>
+
+        <h3>Добавить магазин</h3>
+        <form method="POST" action="/shops" class="form-col">
+          <input name="name" placeholder="Название магазина" required>
+          <button type="submit">Добавить</button>
+        </form>
+      </body></html>
+    `);
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Ошибка загрузки магазинов');
+  }
+});
+
+// ===== ДОБАВЛЕНИЕ МАГАЗИНА =====
+app.post('/shops', async (req, res) => {
+  if (!req.user) return res.redirect('/');
+  try {
+    const { name } = req.body;
+    if (!name || !name.trim()) return res.redirect('/shops');
+    await pool.query(
+      'INSERT INTO shops (user_id, name) VALUES ($1, $2)',
+      [req.user.id, name.trim()]
+    );
+    res.redirect('/shops');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Ошибка добавления магазина');
+  }
+});
+
+// ===== УДАЛЕНИЕ МАГАЗИНА =====
+app.post('/shops/:id/delete', async (req, res) => {
+  if (!req.user) return res.redirect('/');
+  try {
+    await pool.query(
+      'DELETE FROM shops WHERE id = $1 AND user_id = $2',
+      [req.params.id, req.user.id]
+    );
+    res.redirect('/shops');
+  } catch (err) {
+    console.error(err);
+    res.status(500).send('Ошибка удаления магазина');
   }
 });
 
