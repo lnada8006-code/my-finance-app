@@ -569,7 +569,13 @@ app.get('/', async (req, res) => {
       <input type="hidden" id="qtCategory" value="">
 
 
-      <input id="qtDescription" placeholder="Описание (необязательно)">
+            <!-- Автокомплит магазина / описания -->
+      <div style="position:relative;">
+        <input id="qtDescription" placeholder="Магазин / описание (необязательно)" autocomplete="off"
+               oninput="filterShops()" onfocus="filterShops()"
+               style="width:100%; padding:12px 14px; background:#2a2a2a; border:1px solid var(--border); border-radius:12px; color:var(--text); font-size:15px;">
+        <div id="qtShopOptions" class="custom-select-options" style="display:none; max-height:200px; overflow-y:auto;"></div>
+      </div>
       <input id="qtDate" type="date">
     </div>
 
@@ -682,6 +688,7 @@ app.get('/', async (req, res) => {
           if (exprEl) exprEl.textContent = '\u00A0';
           document.getElementById('qtDescription').value = '';
           document.getElementById('qtDate').value = new Date().toISOString().slice(0,10);
+                    loadShops();
                     const optionsContainer = document.getElementById('qtAccountOptions');
           optionsContainer.innerHTML = accountsData.map(function(a) {
             return '<div class="custom-select-option" onclick="selectCustomOption(&quot;qtAccountSelect&quot;, ' + a.id + ', &quot;' + a.name.replace(/"/g, '&quot;') + '&quot;)">' + a.name + '</div>';
@@ -866,6 +873,48 @@ function updateCalcDisplay(result, expr) {
           data.forEach(a => accountsData.push(a));
           renderAccounts();
         }
+                  // ===== АВТОКОМПЛИТ МАГАЗИНОВ =====
+        let allShops = [];
+
+        async function loadShops() {
+          try {
+            const res = await fetch('/api/shops');
+            allShops = await res.json();
+          } catch (e) {
+            console.error(e);
+          }
+        }
+
+        function filterShops() {
+          const input = document.getElementById('qtDescription');
+          const options = document.getElementById('qtShopOptions');
+          const query = input.value.toLowerCase().trim();
+          const filtered = query
+            ? allShops.filter(s => s.name.toLowerCase().includes(query))
+            : allShops;
+          if (filtered.length === 0) {
+            options.style.display = 'none';
+            return;
+          }
+          options.innerHTML = filtered.map(s =>
+            '<div class="custom-select-option" onclick="selectShop(\'' + s.name.replace(/'/g, "\\'") + '\')">' + s.name + '</div>'
+          ).join('');
+          options.style.display = 'block';
+        }
+
+        function selectShop(name) {
+          document.getElementById('qtDescription').value = name;
+          document.getElementById('qtShopOptions').style.display = 'none';
+        }
+
+        // Закрытие списка при клике вне поля
+        document.addEventListener('click', function(e) {
+          const input = document.getElementById('qtDescription');
+          const options = document.getElementById('qtShopOptions');
+          if (input && options && e.target !== input && !options.contains(e.target)) {
+            options.style.display = 'none';
+          }
+        });
                         // ===== КАСТОМНЫЙ СЕЛЕКТ =====
         function toggleCustomSelect(id) {
           const select = document.getElementById(id);
