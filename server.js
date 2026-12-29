@@ -548,8 +548,8 @@ app.get('/', async (req, res) => {
 </div>
 
     <!-- Кнопка сканирования чека -->
-    <div style="text-align:center; margin-bottom:12px;">
-      <button type="button" onclick="startQrScan()" style="padding:10px 20px; background:#223a22; color:#b7f7b7; border:none; border-radius:10px; font-size:14px; cursor:pointer;">
+        <div style="text-align:center; margin-bottom:12px;">
+      <button type="button" id="qrScanBtn" onclick="toggleQrScan()" style="padding:10px 20px; background:#223a22; color:#b7f7b7; border:none; border-radius:10px; font-size:14px; cursor:pointer;">
         📷 Сканировать чек
       </button>
     </div>
@@ -882,12 +882,26 @@ function updateCalcDisplay(result, expr) {
           data.forEach(a => accountsData.push(a));
           renderAccounts();
         }
-                  // ===== СКАНИРОВАНИЕ QR =====
+                // ===== СКАНИРОВАНИЕ QR =====
         let qrScanner = null;
+        let qrScanning = false;
+
+        function toggleQrScan() {
+          if (qrScanning) {
+            stopQrScan();
+          } else {
+            startQrScan();
+          }
+        }
 
         function startQrScan() {
           const reader = document.getElementById('qrReader');
+          const btn = document.getElementById('qrScanBtn');
           reader.style.display = 'block';
+          btn.textContent = '⏹ Остановить сканирование';
+          btn.style.background = '#552222';
+          btn.style.color = '#f7b7b7';
+          qrScanning = true;
           qrScanner = new Html5Qrcode("qrReader");
           qrScanner.start(
             { facingMode: "environment" },
@@ -911,6 +925,10 @@ function updateCalcDisplay(result, expr) {
           ).catch(err => {
             alert('Ошибка камеры: ' + err);
             reader.style.display = 'none';
+            btn.textContent = '📷 Сканировать чек';
+            btn.style.background = '#223a22';
+            btn.style.color = '#b7f7b7';
+            qrScanning = false;
           });
         }
 
@@ -919,7 +937,12 @@ function updateCalcDisplay(result, expr) {
             qrScanner.stop().then(() => {
               qrScanner.clear();
               document.getElementById('qrReader').style.display = 'none';
+              const btn = document.getElementById('qrScanBtn');
+              btn.textContent = '📷 Сканировать чек';
+              btn.style.background = '#223a22';
+              btn.style.color = '#b7f7b7';
               qrScanner = null;
+              qrScanning = false;
             });
           }
         }
@@ -1187,9 +1210,9 @@ app.get('/accounts/:id', async (req, res) => {
               <div id="qtDisplayAccount" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">0</div>
             </div>
 
-            <!-- Кнопка сканирования чека -->
+                        <!-- Кнопка сканирования чека -->
             <div style="text-align:center; margin-bottom:12px;">
-              <button type="button" onclick="startQrScanAccount()" style="padding:10px 20px; background:#223a22; color:#b7f7b7; border:none; border-radius:10px; font-size:14px; cursor:pointer;">
+              <button type="button" id="qrScanBtnAccount" onclick="toggleQrScanAccount()" style="padding:10px 20px; background:#223a22; color:#b7f7b7; border:none; border-radius:10px; font-size:14px; cursor:pointer;">
                 📷 Сканировать чек
               </button>
             </div>
@@ -1553,12 +1576,26 @@ app.get('/accounts/:id', async (req, res) => {
           window.location.reload();
         }
 
-                // ===== СКАНИРОВАНИЕ QR (страница объекта) =====
+        // ===== СКАНИРОВАНИЕ QR (страница объекта) =====
         let qrScannerAccount = null;
+        let qrScanningAccount = false;
+
+        function toggleQrScanAccount() {
+          if (qrScanningAccount) {
+            stopQrScanAccount();
+          } else {
+            startQrScanAccount();
+          }
+        }
 
         function startQrScanAccount() {
           const reader = document.getElementById('qrReaderAccount');
+          const btn = document.getElementById('qrScanBtnAccount');
           reader.style.display = 'block';
+          btn.textContent = '⏹ Остановить сканирование';
+          btn.style.background = '#552222';
+          btn.style.color = '#f7b7b7';
+          qrScanningAccount = true;
           qrScannerAccount = new Html5Qrcode("qrReaderAccount");
           qrScannerAccount.start(
             { facingMode: "environment" },
@@ -1582,6 +1619,10 @@ app.get('/accounts/:id', async (req, res) => {
           ).catch(err => {
             alert('Ошибка камеры: ' + err);
             reader.style.display = 'none';
+            btn.textContent = '📷 Сканировать чек';
+            btn.style.background = '#223a22';
+            btn.style.color = '#b7f7b7';
+            qrScanningAccount = false;
           });
         }
 
@@ -1590,7 +1631,12 @@ app.get('/accounts/:id', async (req, res) => {
             qrScannerAccount.stop().then(() => {
               qrScannerAccount.clear();
               document.getElementById('qrReaderAccount').style.display = 'none';
+              const btn = document.getElementById('qrScanBtnAccount');
+              btn.textContent = '📷 Сканировать чек';
+              btn.style.background = '#223a22';
+              btn.style.color = '#b7f7b7';
               qrScannerAccount = null;
+              qrScanningAccount = false;
             });
           }
         }
