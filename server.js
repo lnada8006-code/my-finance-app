@@ -420,7 +420,7 @@ app.get('/', async (req, res) => {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <link rel="manifest" href="/manifest.json">
       <meta name="theme-color" content="#121212">
-      <title>Мои объекты</title></head>
+      <title>Мои объекты</title><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script></head>
       <body>
         <style>${COMMON_STYLES}</style>
 
@@ -546,6 +546,15 @@ app.get('/', async (req, res) => {
   <div id="qtExpr" style="font-size:14px; color:var(--muted); min-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">&nbsp;</div>
   <div id="qtDisplay" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">0</div>
 </div>
+
+    <!-- Кнопка сканирования чека -->
+    <div style="text-align:center; margin-bottom:12px;">
+      <button type="button" onclick="startQrScan()" style="padding:10px 20px; background:#223a22; color:#b7f7b7; border:none; border-radius:10px; font-size:14px; cursor:pointer;">
+        📷 Сканировать чек
+      </button>
+    </div>
+    <!-- Контейнер для камеры -->
+    <div id="qrReader" style="display:none; width:100%; max-width:300px; margin:0 auto 12px;"></div>
 
     <div class="form-col" style="gap:8px; margin-bottom:12px;">
       <!-- Кастомный селект объекта -->
@@ -873,6 +882,47 @@ function updateCalcDisplay(result, expr) {
           data.forEach(a => accountsData.push(a));
           renderAccounts();
         }
+                  // ===== СКАНИРОВАНИЕ QR =====
+        let qrScanner = null;
+
+        function startQrScan() {
+          const reader = document.getElementById('qrReader');
+          reader.style.display = 'block';
+          qrScanner = new Html5Qrcode("qrReader");
+          qrScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 250 },
+            (decodedText) => {
+              const params = new URLSearchParams(decodedText);
+              const sum = parseFloat(params.get('s'));
+              const dateStr = params.get('t');
+              if (!isNaN(sum)) {
+                qtExpr = String(sum).replace('.', ',');
+                qtDisplay = String(sum).replace('.', ',');
+                updateCalcDisplay(qtDisplay, qtDisplay);
+              }
+              if (dateStr) {
+                const d = dateStr.slice(0, 4) + '-' + dateStr.slice(4, 6) + '-' + dateStr.slice(6, 8);
+                document.getElementById('qtDate').value = d;
+              }
+              stopQrScan();
+            },
+            (error) => { /* игнорируем */ }
+          ).catch(err => {
+            alert('Ошибка камеры: ' + err);
+            reader.style.display = 'none';
+          });
+        }
+
+        function stopQrScan() {
+          if (qrScanner) {
+            qrScanner.stop().then(() => {
+              qrScanner.clear();
+              document.getElementById('qrReader').style.display = 'none';
+              qrScanner = null;
+            });
+          }
+        }
                   // ===== АВТОКОМПЛИТ МАГАЗИНОВ =====
         let allShops = [];
 
@@ -1060,7 +1110,7 @@ app.get('/accounts/:id', async (req, res) => {
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <link rel="manifest" href="/manifest.json">
       <meta name="theme-color" content="#121212">
-      <title>${account.name}</title></head>
+      <title>${account.name}</title><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script></head>
       <body>
         <style>${COMMON_STYLES}</style>
 
@@ -1136,6 +1186,15 @@ app.get('/accounts/:id', async (req, res) => {
               <div id="qtExprAccount" style="font-size:14px; color:var(--muted); min-height:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">&nbsp;</div>
               <div id="qtDisplayAccount" style="font-size:40px; font-weight:700; color:#ff9b85; min-height:48px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">0</div>
             </div>
+
+            <!-- Кнопка сканирования чека -->
+            <div style="text-align:center; margin-bottom:12px;">
+              <button type="button" onclick="startQrScanAccount()" style="padding:10px 20px; background:#223a22; color:#b7f7b7; border:none; border-radius:10px; font-size:14px; cursor:pointer;">
+                📷 Сканировать чек
+              </button>
+            </div>
+            <!-- Контейнер для камеры -->
+            <div id="qrReaderAccount" style="display:none; width:100%; max-width:300px; margin:0 auto 12px;"></div>    
 
             <div class="form-col" style="gap:8px; margin-bottom:12px;">
               <!-- Кастомный селект категории -->
@@ -1494,6 +1553,48 @@ app.get('/accounts/:id', async (req, res) => {
           window.location.reload();
         }
 
+                // ===== СКАНИРОВАНИЕ QR (страница объекта) =====
+        let qrScannerAccount = null;
+
+        function startQrScanAccount() {
+          const reader = document.getElementById('qrReaderAccount');
+          reader.style.display = 'block';
+          qrScannerAccount = new Html5Qrcode("qrReaderAccount");
+          qrScannerAccount.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 250 },
+            (decodedText) => {
+              const params = new URLSearchParams(decodedText);
+              const sum = parseFloat(params.get('s'));
+              const dateStr = params.get('t');
+              if (!isNaN(sum)) {
+                qtExprAccount = String(sum).replace('.', ',');
+                qtDisplayAccount = String(sum).replace('.', ',');
+                updateCalcDisplayAccount(qtDisplayAccount, qtDisplayAccount);
+              }
+              if (dateStr) {
+                const d = dateStr.slice(0, 4) + '-' + dateStr.slice(4, 6) + '-' + dateStr.slice(6, 8);
+                document.getElementById('qtDateAccount').value = d;
+              }
+              stopQrScanAccount();
+            },
+            (error) => { /* игнорируем */ }
+          ).catch(err => {
+            alert('Ошибка камеры: ' + err);
+            reader.style.display = 'none';
+          });
+        }
+
+        function stopQrScanAccount() {
+          if (qrScannerAccount) {
+            qrScannerAccount.stop().then(() => {
+              qrScannerAccount.clear();
+              document.getElementById('qrReaderAccount').style.display = 'none';
+              qrScannerAccount = null;
+            });
+          }
+        }
+          
         let allShopsAccount = [];
         async function loadShopsAccount() {
           try {
